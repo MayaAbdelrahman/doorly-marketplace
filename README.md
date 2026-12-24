@@ -9,11 +9,6 @@
 A local delivery marketplace where customers order from the restaurants and pharmacies on their street,<br>
 shops manage their menus and orders, riders deliver, and admins run the whole platform.
 
-![SQL Server](https://img.shields.io/badge/SQL%20Server-T--SQL-CC2927?logo=microsoftsqlserver&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-18%2B-5FA04E?logo=nodedotjs&logoColor=white)
-![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white)
-![EJS](https://img.shields.io/badge/EJS-templates-B4CA65)
-![No framework](https://img.shields.io/badge/CSS%20%26%20JS-hand--written-D6265F)
 
 <img src="docs/screenshots/home-light.jpg" alt="Doorly customer home page" width="100%">
 
