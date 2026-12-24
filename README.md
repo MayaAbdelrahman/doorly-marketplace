@@ -98,8 +98,8 @@ flowchart LR
 You need **[Node.js](https://nodejs.org) 18 or newer** and **SQL Server** (Express or LocalDB is fine).
 
 ```bash
-git clone https://github.com/<your-username>/doorly.git
-cd doorly
+git clone https://github.com/MayaAbdelrahman/doorly-marketplace.git
+cd doorly-marketplace
 cp .env.example .env        # on Windows: copy .env.example .env
 npm install
 npm start
