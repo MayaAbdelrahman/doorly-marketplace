@@ -1,0 +1,65 @@
+<% const tabs = [
+     { href: '/customer', icon: 'house', label: 'Home' },
+     { href: '/customer/browse', icon: 'compass', label: 'Explore' },
+     { href: '/customer/orders', icon: 'receipt', label: 'Orders' },
+     { href: '/customer/rewards', icon: 'gift', label: 'Rewards' },
+   ];
+   const isActive = (h) => h === '/customer' ? path === '/customer' : path.startsWith(h); %>
+<header class="cx-top">
+  <div class="cx-top-in">
+    <a class="brand" href="/customer" aria-label="Doorly home"><%- include('logo') %><span class="brand-name" style="color:var(--ink)">Doorly</span></a>
+    <nav class="cx-nav" aria-label="Main">
+      <% tabs.forEach(t => { %><a href="<%= t.href %>" class="<%= isActive(t.href) ? 'active' : '' %>"<%= isActive(t.href) ? ' aria-current=page' : '' %>><%- icon(t.icon) %><span><%= t.label %></span></a><% }) %>
+    </nav>
+    <button class="search-pill" type="button" data-search-open aria-label="Search shops">
+      <%- icon('search') %><span>Search shops and items<%= profile && profile.active_zone ? ' in ' + profile.active_zone : '' %></span><span class="kbd">Ctrl K</span>
+    </button>
+    <div class="cx-actions">
+      <div class="addr-switch">
+        <button class="addr-btn" type="button" aria-haspopup="true" aria-expanded="false" data-menu-toggle>
+          <span class="pin"><%- icon('map-pin') %></span>
+          <span class="txt"><small><%= profile && profile.active_zone ? 'Deliver to · ' + profile.active_zone : 'No address yet' %></small><strong><%= profile && profile.active_address ? profile.active_address : 'Add address' %></strong></span>
+        </button>
+        <div class="menu" role="menu">
+          <div class="menu-head"><strong>Where should we deliver?</strong><small>Shops and your cart follow your active address.</small></div>
+          <% addresses.forEach(a => { %>
+            <form method="post" action="/customer/addresses/activate">
+              <input type="hidden" name="address_id" value="<%= a.address_id %>">
+              <button class="menu-item <%= a.is_active ? 'current' : '' %>" type="submit" role="menuitem" <%= a.is_active ? 'disabled' : '' %>>
+                <%- icon(a.is_active ? 'circle-check' : 'map-pin') %><span><%= a.description %><small><%= a.zone_name %><%= a.is_active ? ' · active now' : '' %></small></span>
+              </button>
+            </form>
+          <% }) %>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="/customer/account#addresses"><%- icon('map-pin-plus') %><span><%= addresses.length ? 'Add or edit addresses' : 'Add your first address' %></span></a>
+        </div>
+      </div>
+      <%- include('xmas-btn', { cls: 'hide-m' }) %>
+      <button class="icon-btn theme-btn hide-m" type="button" data-theme-toggle aria-label="Switch between light and dark mode" title="Light / dark mode"><span class="i-sun"><%- icon('sun') %></span><span class="i-moon"><%- icon('moon') %></span></button>
+      <a class="icon-btn hide-m" href="/customer/updates" aria-label="Updates<%= updatesCount ? ', ' + updatesCount + ' new' : '' %>"><%- icon('bell') %><% if (updatesCount) { %><span class="badge-dot"><%= updatesCount %></span><% } %></a>
+      <button class="icon-btn" type="button" data-cart-open aria-label="Cart, <%= cartCount %> items" id="cart-btn"><%- icon('shopping-bag') %><span class="badge-dot" data-cart-count <%= cartCount ? '' : 'hidden' %>><%= cartCount %></span></button>
+      <div class="addr-switch user-menu">
+        <button class="icon-btn" type="button" aria-haspopup="true" aria-expanded="false" data-menu-toggle aria-label="Account menu" style="background:var(--blush);color:var(--rose-deep);border-color:var(--blush);font-weight:700;font-size:13px"><%= fmt.initials(user.name) %></button>
+        <div class="menu" role="menu" style="left:auto;right:0">
+          <div class="menu-head"><strong><%= user.name %></strong><small>@<%= user.username %> · wallet <%= fmt.money(profile ? profile.wallet_balance : 0) %> EGP</small></div>
+          <a class="menu-item" href="/customer/account"><%- icon('user-round') %>Profile, addresses &amp; cards</a>
+          <a class="menu-item" href="/customer/updates"><%- icon('bell') %>Updates<% if (updatesCount) { %> <span class="badge-dot" style="position:static;border:0;margin-left:auto"><%= updatesCount %></span><% } %></a>
+          <a class="menu-item" href="/customer/favorites"><%- icon('heart') %>Favorites</a>
+          <a class="menu-item" href="/customer/rewards"><%- icon('gift') %>Rewards, passport &amp; vouchers</a>
+          <a class="menu-item" href="/account/password"><%- icon('key-round') %>Change password</a>
+          <button class="menu-item theme-btn" type="button" data-theme-toggle><span class="i-sun"><%- icon('moon') %></span><span class="i-moon"><%- icon('sun') %></span><span class="tm-label">Light / dark mode</span></button>
+          <button class="menu-item" type="button" data-festive-toggle><%- icon('tree-pine') %><span>Christmas theme</span></button>
+        </div>
+      </div>
+      <form method="post" action="/logout" class="logout" style="margin:0"><button class="icon-btn" type="submit" aria-label="Log out" title="Log out"><%- icon('log-out') %></button></form>
+    </div>
+  </div>
+</header>
+
+<nav class="cx-tabs" aria-label="Tabs">
+  <a href="/customer" class="<%= isActive('/customer') ? 'active' : '' %>"><%- icon('house') %>Home</a>
+  <a href="/customer/browse" class="<%= isActive('/customer/browse') ? 'active' : '' %>"><%- icon('compass') %>Explore</a>
+  <a href="/customer/cart" class="<%= isActive('/customer/cart') ? 'active' : '' %>"><%- icon('shopping-bag') %>Cart<span class="badge-dot" data-cart-count <%= cartCount ? '' : 'hidden' %>><%= cartCount %></span></a>
+  <a href="/customer/orders" class="<%= isActive('/customer/orders') ? 'active' : '' %>"><%- icon('receipt') %>Orders</a>
+  <a href="/customer/account" class="<%= isActive('/customer/account') || isActive('/customer/rewards') || isActive('/customer/updates') || isActive('/customer/favorites') ? 'active' : '' %>"><%- icon('user-round') %>You<% if (updatesCount) { %><span class="badge-dot"><%= updatesCount %></span><% } %></a>
+</nav>

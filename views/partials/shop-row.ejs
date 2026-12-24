@@ -1,0 +1,30 @@
+<% const r = ratings && ratings[b.business_id]; const fav = favs && favs.bizIds.has(b.business_id); const open = b.is_open_now; %>
+<div class="shop <%= open === false || open === 0 ? 'closed' : '' %>">
+  <a href="/customer/business/<%= b.business_id %>" style="position:absolute;inset:0;z-index:0" aria-label="Open <%= b.business_name %>"></a>
+  <span class="shop-mono <%= b.business_type || '' %>"><%= fmt.initials(b.business_name) %></span>
+  <div style="min-width:0">
+    <h3><%= b.business_name %>
+      <% if (b.sameZone === false) { %><span class="flag flag-away"><%- icon('map-pin-off') %>Other zone</span>
+      <% } else if (b.express) { %><span class="flag flag-express"><%- icon('zap') %>Express</span><% } %>
+      <% if (b.closesSoon !== null && b.closesSoon !== undefined) { %><span class="flag flag-soon"><%- icon('clock-alert') %>Closes in <%= b.closesSoon %> min</span><% } %>
+      
+    </h3>
+    <div class="shop-meta">
+      <% if (b.business_type) { %><span><%- icon(b.business_type === 'Pharmacy' ? 'pill' : 'utensils') %><%= b.subtype || b.business_type %></span><% } %>
+      <% if (r && r.ratings_count) { %><span class="rating-inline"><%- icon('star') %><%= Number(r.avg_rating).toFixed(1) %> <span class="muted" style="font-weight:500">(<%= r.ratings_count %>)</span></span><% } %>
+      <% if (b.description) { %><span><%= b.description %></span><% } %>
+      <% if (b.sameZone === false) { %><span>In <%= b.zone_name %></span><% } %>
+    </div>
+  </div>
+  <div class="shop-right" style="position:relative;z-index:1">
+    <% if (b.sameZone === false) { %><span class="eta-chip off"><%- icon('ban') %>Doesn’t deliver here</span>
+    <% } else if (open) { %><span class="eta-chip" title="Estimated if you order now"><%- icon('timer') %>~<%= b.etaMins %> min</span>
+    <% } else if (b.opensIn !== null && b.opensIn !== undefined) { %><span class="eta-chip off"><%- icon('moon') %>Opens <%= fmt.fmtTime(b.opening_hour) %></span>
+    <% } else if (open !== undefined) { %><span class="eta-chip off"><%- icon('moon') %>Closed</span><% } %>
+    <form method="post" action="/customer/favorite" data-fav>
+      <input type="hidden" name="item_type" value="Business"><input type="hidden" name="item_id" value="<%= b.business_id %>">
+      <input type="hidden" name="name" value="<%= b.business_name %>"><input type="hidden" name="on" value="<%= fav ? '1' : '0' %>">
+      <button class="fav-btn <%= fav ? 'on' : '' %>" type="submit" aria-pressed="<%= fav %>" aria-label="<%= fav ? 'Remove ' + b.business_name + ' from favorites' : 'Save ' + b.business_name + ' to favorites' %>"><%- icon('heart') %></button>
+    </form>
+  </div>
+</div>

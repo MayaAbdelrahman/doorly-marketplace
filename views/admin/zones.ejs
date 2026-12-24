@@ -1,0 +1,29 @@
+<div class="page-head"><div><h1>Zones</h1><p>Every business, address and rider belongs to one zone. Each zone has a fixed delivery fee per business in an order.</p></div></div>
+<div class="zone-grid">
+  <% zones.forEach(z => { %>
+    <article class="zone-card">
+      <div class="row between"><h3><%= z.zone_name %></h3><% if (user.zoneName === z.zone_name) { %><span class="pill st-active">Your zone</span><% } %></div>
+      <div class="zone-fee"><%= fmt.money(z.delivery_fee) %> <small>EGP per delivery</small></div>
+      <div class="zone-stats"><span><%= z.businesses %> active business<%= z.businesses === 1 ? '' : 'es' %></span><span><%= z.perf && z.perf.avg_tracking_time !== null ? fmt.num(z.perf.avg_tracking_time, 0) + ' min avg' : 'no deliveries yet' %></span></div>
+      <% if (user.isSuper) { %>
+        <form class="inline-form" method="post" action="/admin/zones/<%= z.zone_id %>/fee" data-validate>
+          <input type="hidden" name="name" value="<%= z.zone_name %>">
+          <div class="field" style="flex:1"><label class="sr" for="fee-<%= z.zone_id %>">New fee for <%= z.zone_name %></label>
+            <div class="input-wrap"><input class="input" id="fee-<%= z.zone_id %>" name="new_fee" type="number" min="0" step="0.5" required data-label="Fee" value="<%= Number(z.delivery_fee) %>"><span class="suffix">EGP</span></div></div>
+          <button class="btn btn-ghost btn-sm" type="submit">Change fee</button>
+        </form>
+      <% } %>
+    </article>
+  <% }) %>
+  <% if (user.isSuper) { %>
+    <article class="zone-card new">
+      <h3>New zone</h3>
+      <form class="form" method="post" action="/admin/zones" data-validate>
+        <div class="field"><label for="zone_name">Name</label><input class="input" id="zone_name" name="zone_name" required data-label="Zone name" maxlength="50" placeholder="e.g. Heliopolis" value="<%= old.zone_name || '' %>"></div>
+        <div class="field"><label for="delivery_fee">Delivery fee</label><div class="input-wrap"><input class="input" id="delivery_fee" name="delivery_fee" type="number" min="0" step="0.5" required data-label="Delivery fee" value="<%= old.delivery_fee || '' %>"><span class="suffix">EGP</span></div></div>
+        <button class="btn btn-primary btn-sm" type="submit"><%- icon('plus') %>Create zone</button>
+      </form>
+    </article>
+  <% } %>
+</div>
+<% if (!user.isSuper) { %><p class="hint mt">Only a Super Admin can create zones or change fees.</p><% } %>

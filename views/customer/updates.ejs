@@ -1,0 +1,16 @@
+<div class="page-head"><div><h1>Updates</h1><p>Every step of your recent orders, newest first.</p></div></div>
+<% if (!events.length) { %>
+  <div class="panel"><div class="empty"><div class="empty-mark"><%- icon('bell') %></div><h2>All quiet</h2><p>When you order, each step (rider assigned, picked up, delivered) shows up here.</p><a class="btn btn-rose" href="/customer/browse">Explore shops</a></div></div>
+<% } else { %>
+  <div class="feed" style="max-width:760px">
+    <% let lastDay = null; const today = fmt.isoDate(), yest = fmt.daysAgo(1);
+       events.forEach(e => { const d = fmt.isoDate(e.at || e.sortAt); const label = d === today ? 'Today' : d === yest ? 'Yesterday' : fmt.fmtDate(e.at || e.sortAt);
+         if (label !== lastDay) { lastDay = label; %><div class="feed-day"><%= label %></div><% } %>
+      <a class="ev <%= e.kind %> <%= e.at && e.at.getTime() > since ? 'new' : '' %>" href="<%= e.href %>">
+        <span class="ev-ic"><%- icon(e.icon) %></span>
+        <div style="min-width:0"><strong><%= e.title %></strong><p><%= e.text %></p></div>
+        <time><%= e.at ? fmt.fmtClock(e.at) : '' %></time>
+      </a>
+    <% }) %>
+  </div>
+<% } %>

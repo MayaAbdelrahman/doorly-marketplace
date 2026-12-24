@@ -1,0 +1,63 @@
+<div class="page-head">
+  <div><h1>Riders</h1><p class="question">Who are the best riders of a period, and who is falling behind?</p></div>
+</div>
+<div class="panel panel-pad" style="margin-bottom:18px"><%- include('../partials/range', { action: '/admin/insights/riders', r }) %></div>
+
+<div class="grid g-side">
+  <div class="panel panel-pad">
+    <div class="row between"><h2>Top riders</h2><span class="hint">Most completed deliveries, <%= fmt.fmtDate(r.from) %> to <%= fmt.fmtDate(r.to) %></span></div>
+    <% if (top.length) { const order = [top[1], top[0], top[2]]; %>
+      <div class="podium mt">
+        <% order.forEach((t, i) => { if (!t) { %><div></div><% return; } const p = t.rider_rank; %>
+          <div class="step p<%= p %>">
+            <span class="place"><%= p %></span>
+            <span class="avatar"><%= fmt.initials(t.rider_name) %></span>
+            <strong><%= t.rider_name %></strong>
+            <span class="tnum"><%= t.completed_delivery_count %> deliveries</span>
+          </div>
+        <% }) %>
+      </div>
+      <% if (top.length > 3) { %>
+        <table class="t mt"><tbody>
+          <% top.slice(3).forEach(t => { %><tr><td style="width:40px"><strong><%= t.rider_rank %></strong></td><td><%= t.rider_name %></td><td class="num"><%= t.completed_delivery_count %> deliveries</td></tr><% }) %>
+        </tbody></table>
+      <% } %>
+    <% } else { %>
+      <div class="empty"><p>No deliveries were completed in these dates.</p></div>
+    <% } %>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><div><h2>Falling behind</h2><p>Rated below 3.5 or under half the average deliveries</p></div></div>
+    <% if (behind.length) { %>
+      <ul class="issues">
+        <% behind.forEach(b => { %>
+          <li class="warn"><span class="dot"></span><div><strong><%= b.rider_name %></strong> <span class="muted">· <%= b.zone_name %></span><br><span class="ink2"><%= b.reasons.join(' and ') %></span></div></li>
+        <% }) %>
+      </ul>
+    <% } else { %>
+      <div class="empty"><div class="empty-mark"><%- icon('thumbs-up') %></div><p>Every rider is keeping up.</p></div>
+    <% } %>
+  </div>
+</div>
+
+<div class="panel mt">
+  <div class="panel-head"><div><h2>All riders</h2><p>All-time totals</p></div></div>
+  <div class="table-wrap">
+    <table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>">
+      <thead><tr><th>Rider</th><th>Zone</th><th class="num">Completed deliveries</th><th>Average rating</th><th></th></tr></thead>
+      <tbody>
+      <% const maxD = Math.max(1, ...all.map(a => a.completed_deliveries)); %>
+      <% all.forEach(a => { %>
+        <tr class="<%= a.reasons.length ? 'flagged' : '' %>">
+          <td><div class="cell-person"><span class="avatar"><%= fmt.initials(a.rider_name) %></span><strong><%= a.rider_name %></strong></div></td>
+          <td><%= a.zone_name %></td>
+          <td class="num"><div class="bar-cell"><span class="bar" style="width:<%= Math.round(a.completed_deliveries / maxD * 90) %>px"></span><%= a.completed_deliveries %></div></td>
+          <td><% if (a.avg_rating === null) { %><span class="muted">Not rated yet</span><% } else { %><span class="stars"><%= fmt.stars(a.avg_rating) %></span> <span class="tnum"><%= Number(a.avg_rating).toFixed(2) %></span><% } %></td>
+          <td><% if (a.reasons.length) { %><span class="pill st-cancelled">Behind</span><% } %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

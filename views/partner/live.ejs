@@ -1,0 +1,51 @@
+<div class="page-head">
+  <div>
+    <h1>Live orders</h1>
+    <p>Your shop’s orders as they move, from new to delivered. This page refreshes itself.</p>
+  </div>
+  <span class="live-pill"><i></i>Live · updated <span data-ago-now>just now</span></span>
+</div>
+
+<% if (!biz) { %>
+  <div class="panel"><div class="empty"><div class="empty-mark"><%- icon('store') %></div><h2>Register your business first</h2><p>Orders appear here once your business is registered and approved.</p><a class="btn btn-primary" href="/partner/business">Register my business</a></div></div>
+<% } else { %>
+  <% if (biz.status !== 'Active') { %>
+    <div class="alert alert-info" style="margin-bottom:16px"><%- icon('info') %><div><p>Your business is <strong><%= biz.status %></strong>, so customers can’t order from it right now.</p></div><span></span></div>
+  <% } %>
+  <div class="ticker t4 mb">
+    <div class="tick"><span class="tick-label"><%- icon('receipt') %>Open orders</span><span class="tick-value"><%= stats.open %></span></div>
+    <div class="tick"><span class="tick-label"><%- icon('chef-hat') %>Items to prepare</span><span class="tick-value"><%= stats.toPrep %></span><span class="tick-sub">in new orders</span></div>
+    <div class="tick <%= stats.late ? 'warn' : '' %>"><span class="tick-label"><%- icon('clock-alert') %>Running late</span><span class="tick-value"><%= stats.late %></span><span class="tick-sub">past your <%= biz.expected_delivery_time %> min</span></div>
+    <div class="tick"><span class="tick-label"><%- icon('banknote') %>Sales today</span><span class="tick-value"><%= fmt.money(stats.salesToday) %><small> EGP</small></span></div>
+  </div>
+
+  <div class="board" data-autorefresh="30">
+    <% cols.forEach(c => { %>
+      <section class="lane lane-<%= c.key === 'done' ? 'done' : c.key.replace(' ', '-').toLowerCase() %>" aria-label="<%= c.title %>">
+        <header class="lane-head"><span class="lane-ic"><%- icon(c.icon) %></span><div><h2><%= c.title %></h2><p><%= c.hint %></p></div><span class="lane-n"><%= c.items.length %></span></header>
+        <div class="lane-body">
+          <% if (!c.items.length) { %><p class="lane-empty"><%= c.key === 'Placed' ? 'No new orders. They’ll pop up here.' : 'Nothing here right now.' %></p><% } %>
+          <% c.items.forEach(p => { %>
+            <article class="ticket-card <%= p.late ? 'late' : '' %> <%= p.status === 'Cancelled' ? 'cancelled' : '' %>">
+              <div class="tk-top">
+                <strong>#<%= p.order_id %></strong>
+                <% if (p.status === 'Cancelled') { %><span class="pill st-cancelled">Cancelled</span>
+                <% } else if (p.status === 'Delivered') { %><span class="tk-time"><%- icon('circle-check') %><%= fmt.fmtClock(p.delivered_at) %></span>
+                <% } else { %><span class="tk-time <%= p.late ? 'late' : '' %>"><%- icon('timer') %><%= p.mins %> min<%= p.late ? ' · late' : '' %></span><% } %>
+              </div>
+              <ul class="tk-items">
+                <% p.items.forEach(i => { %><li><b><%= i.qty %>×</b> <%= i.name %><% if (i.notes) { %><small>“<%= i.notes %>”</small><% } %></li><% }) %>
+              </ul>
+              <div class="tk-foot">
+                <span><%- icon('user') %><%= p.customer_name %></span>
+                <span><%- icon('bike') %><%= p.rider_name || 'Finding a rider' %></span>
+                <span class="tk-total"><%= fmt.money(p.total_price) %> EGP</span>
+              </div>
+              <% if (c.key !== 'done') { %><div class="tk-addr"><%- icon('map-pin') %><%= p.address_description %></div><% } %>
+            </article>
+          <% }) %>
+        </div>
+      </section>
+    <% }) %>
+  </div>
+<% } %>

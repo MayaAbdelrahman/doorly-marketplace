@@ -1,0 +1,60 @@
+<% const R = { customer: ['Customer', 'shopping-basket', 'Save your addresses, order from shops in your zone and track every delivery.'], partner: ['Partner', 'store', 'Create your account first. You’ll register your restaurant or pharmacy right after.'], rider: ['Rider', 'bike', 'Tell us about you and your vehicle. You’ll get deliveries in the zone you pick.'] }[role]; %>
+<div class="auth r-<%= role %>">
+  <%- include('auth-side', { role }) %>
+  <div class="auth-main"><div class="auth-card wide">
+    <div class="auth-top">
+      <a class="back" href="/"><%- icon('arrow-left') %>All account types</a>
+      <span class="role-badge"><%- icon(R[1]) %><%= R[0] %></span>
+    </div>
+    <h1>Create your account</h1>
+    <p class="lead"><%= R[2] %></p>
+    <form class="form" method="post" action="/register/<%= role %>" data-validate>
+      <div class="form-grid">
+        <div class="field"><label for="first_name">First name</label><input class="input" id="first_name" name="first_name" required data-label="First name" maxlength="30" value="<%= old.first_name || '' %>"></div>
+        <div class="field"><label for="last_name">Last name</label><input class="input" id="last_name" name="last_name" required data-label="Last name" maxlength="30" value="<%= old.last_name || '' %>"></div>
+        <div class="field"><label for="middle_name">Middle name <span class="opt">(optional)</span></label><input class="input" id="middle_name" name="middle_name" maxlength="30" value="<%= old.middle_name || '' %>"></div>
+        <div class="field"><label for="dob">Birth date <span class="opt">(optional)</span></label><input class="input" id="dob" name="dob" type="date" max="<%= fmt.isoDate() %>" data-max-msg="Your birth date can’t be in the future." value="<%= old.dob || '' %>"></div>
+        <div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" required data-label="Email" maxlength="100" autocomplete="email" value="<%= old.email || '' %>"></div>
+        <div class="field">
+          <label for="phone">Mobile number <span class="opt">(optional)</span></label>
+          <input class="input" id="phone" name="phone" inputmode="numeric" data-kind="phone" placeholder="01012345678" value="<%= old.phone || '' %>">
+          <span class="counter">0/11</span>
+        </div>
+
+        <div class="fieldset-title">Log-in details</div>
+        <div class="field full"><label for="username">Username</label><input class="input" id="username" name="username" required data-label="Username" maxlength="30" autocomplete="username" value="<%= old.username || '' %>"></div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap"><input class="input" id="password" name="password" type="password" required data-label="Password" maxlength="30" autocomplete="new-password"><button class="reveal" type="button" data-reveal aria-label="Show password"><%- icon('eye') %></button></div>
+        </div>
+        <div class="field">
+          <label for="password_repeat">Repeat password</label>
+          <div class="input-wrap"><input class="input" id="password_repeat" name="password_repeat" type="password" required data-label="Repeat password" data-match="password" maxlength="30" autocomplete="new-password"><button class="reveal" type="button" data-reveal aria-label="Show password"><%- icon('eye') %></button></div>
+        </div>
+
+        <% if (role === 'rider') { %>
+          <div class="fieldset-title">Your vehicle and zone</div>
+          <div class="field">
+            <label for="vehicle_type">Vehicle</label>
+            <select class="input" id="vehicle_type" name="vehicle_type" required data-label="Vehicle">
+              <option value="">Choose…</option>
+              <% ['Motorcycle', 'Scooter', 'Bicycle', 'Car'].forEach(v => { %><option <%= old.vehicle_type === v ? 'selected' : '' %>><%= v %></option><% }) %>
+            </select>
+          </div>
+          <div class="field">
+            <label for="zone_id">Zone you deliver in</label>
+            <select class="input" id="zone_id" name="zone_id" required data-label="Zone">
+              <option value="">Choose a zone…</option>
+              <% zones.forEach(z => { %><option value="<%= z.zone_id %>" <%= String(old.zone_id) === String(z.zone_id) ? 'selected' : '' %>><%= z.zone_name %></option><% }) %>
+            </select>
+          </div>
+          <div class="field"><label for="plate_no">Plate number</label><input class="input" id="plate_no" name="plate_no" required data-label="Plate number" maxlength="15" value="<%= old.plate_no || '' %>"></div>
+          <div class="field"><label for="license_no">Driving license number</label><input class="input" id="license_no" name="license_no" required data-label="License number" maxlength="20" value="<%= old.license_no || '' %>"></div>
+        <% } %>
+      </div>
+      <button class="btn btn-rose btn-lg btn-block" type="submit">Create account</button>
+    </form>
+    <p class="auth-switch">Already have an account? <a href="/login/<%= role %>">Log in</a></p>
+  </div>
+</div>
+</div>

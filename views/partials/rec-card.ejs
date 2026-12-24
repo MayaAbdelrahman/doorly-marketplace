@@ -1,0 +1,18 @@
+<div class="rec">
+  <span class="rec-cat"><%- icon(catIcon(p.category || '')) %><%= p.category || p.business_name %></span>
+  <div style="min-width:0"><h3><%= p.product_name %></h3><small><%= p.business_name %></small>
+    <% if (p.final_price !== undefined) { %><div class="price-big mt-s"><%= fmt.money(p.final_price) %><small>EGP</small></div><% } %>
+  </div>
+  <% if (p.is_orderable === undefined || p.is_orderable) { %>
+    <form method="post" action="/customer/cart/add" data-add>
+      <input type="hidden" name="product_id" value="<%= p.product_id %>"><input type="hidden" name="quantity" value="1"><input type="hidden" name="name" value="<%= p.product_name %>">
+      <button class="add-btn" type="submit" aria-label="Add <%= p.product_name %> to bag"><%- icon('plus') %></button>
+    </form>
+  <% } else { %><span class="flag flag-closed">Unavailable</span><% } %>
+  <% if (typeof showFav !== 'undefined' && showFav) { %>
+    <form method="post" action="/customer/favorite" data-fav style="position:absolute;right:12px;top:10px">
+      <input type="hidden" name="item_type" value="Product"><input type="hidden" name="item_id" value="<%= p.product_id %>"><input type="hidden" name="name" value="<%= p.product_name %>"><input type="hidden" name="on" value="1">
+      <button class="fav-btn on" type="submit" style="width:32px;height:32px" aria-pressed="true" aria-label="Remove <%= p.product_name %> from favorites"><%- icon('heart') %></button>
+    </form>
+  <% } %>
+</div>

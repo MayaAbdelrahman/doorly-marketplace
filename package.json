@@ -1,0 +1,29 @@
+{
+  "name": "doorly-ms3",
+  "description": "Local Business Delivery and Fulfillment Management System, Milestone 3 website",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "icons": "node scripts/build-icons.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.0",
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "chart.js": "^4.6.2",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^4.22.3",
+    "express-session": "^1.19.0",
+    "lucide-static": "^1.80.0",
+    "mssql": "^12.8.1"
+  },
+  "optionalDependencies": {
+    "msnodesqlv8": "^6.2.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "version": "1.0.0"
+}

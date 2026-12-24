@@ -1,0 +1,11 @@
+<% /* stage: 0 placed, 1 assigned, 2 picked up, 3 delivered; times optional */
+   const labels = [['receipt', 'Placed'], ['user-check', 'Rider assigned'], ['bike', 'On the way'], ['house', 'At your door']];
+   const t = typeof times !== 'undefined' ? times : [];
+   const cancelled = typeof isCancelled !== 'undefined' && isCancelled;
+   const pct = cancelled ? 0 : Math.min(stage, 3) / 3 * 75; %>
+<div class="ribbon <%= typeof light !== 'undefined' && light ? 'light' : '' %> <%= stage >= 3 || cancelled ? 'static' : '' %> <%= cancelled ? 'cancelled' : '' %>" role="img" aria-label="Progress: <%= cancelled ? 'cancelled' : labels[Math.min(stage, 3)][1] %>">
+  <span class="rb-fill" data-w="<%= pct %>"></span>
+  <% labels.forEach((l, i) => { const cls = cancelled ? '' : i < stage || (i === 3 && stage >= 3) ? 'done' : i === stage ? 'now' : ''; %>
+    <div class="rb-stop <%= cls %>"><span class="rb-dot"><%- icon(l[0]) %></span><%= l[1] %><% if (t[i]) { %><time><%= fmt.fmtClock(t[i]) %></time><% } %></div>
+  <% }) %>
+</div>

@@ -1,0 +1,29 @@
+<div class="page-head"><div><h1>Favorites</h1><p>The shops and products you keep coming back to, plus fresh picks from what you order.</p></div></div>
+<div class="section-head"><h2>Shops</h2><p><%= favs.biz.length %> saved</p></div>
+<% if (favs.biz.length) { %>
+  <div class="shop-list">
+    <% favs.biz.forEach(b => { %>
+      <div class="shop <%= b.status !== 'Active' ? 'closed' : '' %>">
+        <% if (b.status === 'Active') { %><a href="/customer/business/<%= b.business_id %>" style="position:absolute;inset:0" aria-label="Open <%= b.business_name %>"></a><% } %>
+        <span class="shop-mono Restaurant"><%= fmt.initials(b.business_name) %></span>
+        <div><h3><%= b.business_name %></h3><div class="shop-meta"><span><%- icon('map-pin') %><%= b.zone_name %></span><% if (b.status !== 'Active') { %><span class="flag flag-closed">Not available right now</span><% } %></div></div>
+        <div class="shop-right" style="position:relative;z-index:1">
+          <form method="post" action="/customer/favorite" data-fav><input type="hidden" name="item_type" value="Business"><input type="hidden" name="item_id" value="<%= b.business_id %>"><input type="hidden" name="name" value="<%= b.business_name %>"><input type="hidden" name="on" value="1"><button class="fav-btn on" type="submit" aria-pressed="true" aria-label="Remove <%= b.business_name %> from favorites"><%- icon('heart') %></button></form>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+<% } else { %>
+  <div class="panel"><div class="empty" style="padding:30px"><div class="empty-mark"><%- icon('store') %></div><p>Tap the heart on any shop to keep it one tap away.</p><a class="btn btn-ghost" href="/customer/browse">Explore shops</a></div></div>
+<% } %>
+
+<div class="section-head"><h2>Products</h2><p><%= favs.prods.length %> saved</p></div>
+<% if (favs.prods.length) { %>
+  <div class="recs"><% favs.prods.forEach(p => { %><%- include('../partials/rec-card', { p, showFav: true }) %><% }) %></div>
+<% } else { %>
+  <div class="panel"><div class="empty" style="padding:30px"><div class="empty-mark"><%- icon('heart') %></div><p>Tap the heart next to a product on a shop’s page to save it here, ready to add in one tap.</p></div></div>
+<% } %>
+
+<div class="section-head"><h2>Picked for you</h2><p>Untried products from your favourite categories</p></div>
+<% if (recommended.length) { %><div class="recs"><% recommended.forEach(p => { %><%- include('../partials/rec-card', { p }) %><% }) %></div>
+<% } else { %><div class="panel"><div class="empty" style="padding:30px"><p>Place an order and we’ll start suggesting products you haven’t tried.</p></div></div><% } %>

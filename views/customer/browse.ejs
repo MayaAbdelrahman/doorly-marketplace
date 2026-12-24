@@ -1,0 +1,108 @@
+<% if (typeof noAddress !== 'undefined' && noAddress) { %>
+  <div class="ex-head"><div><h1>Explore</h1><p>Add an address first: shops deliver only inside their zone.</p></div></div>
+  <div class="card"><div class="empty"><div class="empty-mark"><%- icon('map-pin-plus') %></div><h2>Where’s your door?</h2><p>Once we know your neighbourhood, your street opens up here.</p><a class="btn btn-rose" href="/customer/account#addresses">Add an address</a></div></div>
+<% } else {
+  const m = missions.find(x => x.key === mission);
+  const qs = (o) => { const p = new URLSearchParams(); const v = { view, q, category, mission, f: filter, sort, ...o }; Object.entries(v).forEach(([k, x]) => { if (x) p.set(k, x); }); return '/customer/browse?' + p.toString(); };
+  const title = q ? '“' + q + '”' : m ? m.label : category ? category : view === 'street' ? 'Your street' : view === 'items' ? 'Everything nearby' : 'Shops near you'; %>
+<div class="ex-head">
+  <div>
+    <h1><%= title %></h1>
+    <p><%= q ? 'Shops and items in ' + profile.active_zone + ' matching your search.' : m ? m.blurb + '. ' + m.count + ' items on your street.' : category ? 'Items in ' + category + ', and the shops selling it (the ones that deliver to you first).' : view === 'street' ? 'Every shop that delivers to ' + profile.active_address + '. Lit windows are open right now; tap a door to step in.' : view === 'items' ? products.length + ' items from ' + street.length + ' shops. Filter instantly by need, price and what’s open.' : 'Arrival times are estimated for an order placed now.' %></p>
+  </div>
+  <nav class="seg" aria-label="View">
+    <a class="<%= view === 'street' ? 'active' : '' %>" href="<%= qs({ view: 'street' }) %>"><%- icon('store') %>Street</a>
+    <a class="<%= view === 'shops' ? 'active' : '' %>" href="<%= qs({ view: 'shops' }) %>"><%- icon('rows-3') %>Shops</a>
+    <a class="<%= view === 'items' ? 'active' : '' %>" href="<%= qs({ view: 'items' }) %>"><%- icon('layout-grid') %>Items</a>
+  </nav>
+</div>
+
+<div class="mission-chips" aria-label="Shop by need">
+  <% missions.forEach(x => { %><a class="<%= mission === x.key ? 'active' : '' %>" href="<%= mission === x.key ? qs({ mission: '', view: 'items' }) : qs({ mission: x.key, view: 'items', q: '', category: '' }) %>"><%- icon(x.icon) %><%= x.label %> <span><%= x.count %></span></a><% }) %>
+</div>
+
+<% if (view === 'street') { %>
+  <%- include('../partials/street', { street }) %>
+  <div class="sec-head mt"><div><h2>Behind the doors</h2><p>What each shop on your street is best for.</p></div></div>
+  <div class="info-grid">
+    <% street.forEach(s => { const r = ratings[s.business_id]; const top = products.filter(p => p.business_id === s.business_id).sort((a, b) => b.sold - a.sold)[0]; %>
+      <a class="info-cell" href="/customer/business/<%= s.business_id %>" style="text-decoration:none;color:inherit">
+        <div class="row between"><span class="arch arch-40 <%= s.business_type %> <%= s.is_open_now ? '' : 'off' %>"><%= fmt.initials(s.business_name) %></span><%= s.is_open_now ? '' : '' %><span class="flag <%= s.is_open_now ? 'flag-open' : 'flag-closed' %>"><%= s.is_open_now ? 'Open · ~' + s.etaMins + ' min' : (s.opensIn !== null ? 'Opens ' + fmt.fmtTime(s.opening_hour) : 'Closed') %></span></div>
+        <strong class="serif" style="font-size:20px"><%= s.business_name %></strong>
+        <small><%= counts[s.business_id] %> items · <%= r && r.ratings_count ? '★ ' + Number(r.avg_rating).toFixed(1) + ' from ' + r.ratings_count : 'no reviews yet' %><%= s.lateNight ? ' · open late' : '' %></small>
+        <% if (top) { %><span class="ink2" style="font-size:13.5px">Known for <strong><%= top.product_name %></strong><%= top.sold ? ' (' + top.sold + ' ordered)' : '' %></span><% } %>
+      </a>
+    <% }) %>
+  </div>
+<% } else if (view === 'shops') { %>
+  <div class="row between" style="margin-bottom:14px">
+    <div class="chips" aria-label="Filters">
+      <a class="chip <%= !filter ? 'active' : '' %>" href="<%= qs({ f: '' }) %>">All</a>
+      <a class="chip <%= filter === 'open' ? 'active' : '' %>" href="<%= qs({ f: 'open' }) %>"><%- icon('door-open') %>Open now</a>
+      <a class="chip <%= filter === 'express' ? 'active' : '' %>" href="<%= qs({ f: 'express' }) %>"><%- icon('zap') %>Express</a>
+      <a class="chip <%= filter === 'Restaurant' ? 'active' : '' %>" href="<%= qs({ f: 'Restaurant' }) %>"><%- icon('utensils') %>Restaurants</a>
+      <a class="chip <%= filter === 'Pharmacy' ? 'active' : '' %>" href="<%= qs({ f: 'Pharmacy' }) %>"><%- icon('pill') %>Pharmacies</a>
+    </div>
+    <% if (mode !== 'search') { %>
+      <form method="get" action="/customer/browse" class="row" style="gap:8px">
+        <input type="hidden" name="view" value="shops"><% if (category) { %><input type="hidden" name="category" value="<%= category %>"><% } %><% if (filter) { %><input type="hidden" name="f" value="<%= filter %>"><% } %>
+        <label class="muted" for="sort" style="font-size:13.5px">Sort</label>
+        <select class="input" id="sort" name="sort" data-autosubmit style="min-height:38px;padding:6px 12px;width:auto;border-radius:999px">
+          <option value="fast" <%= sort === 'fast' ? 'selected' : '' %>>Fastest</option><option value="rating" <%= sort === 'rating' ? 'selected' : '' %>>Top rated</option><option value="name" <%= sort === 'name' ? 'selected' : '' %>>A to Z</option>
+        </select>
+      </form>
+    <% } %>
+  </div>
+  <% if (!shopResults.length) { %>
+    <div class="card"><div class="empty"><div class="empty-mark"><%- icon('search-x') %></div><h2>No shops match</h2><p><%= total ? 'Try another filter; ' + total + ' matched before filtering.' : q ? 'No shop name contains “' + q + '”. Try the Items view: we search products too.' : 'No shop sells this right now.' %></p><a class="btn btn-ghost" href="<%= total ? qs({ f: '' }) : qs({ view: 'items' }) %>"><%= total ? 'Clear filter' : 'Search items instead' %></a></div></div>
+  <% } else { %><div class="shop-list"><% shopResults.forEach(b => { %><%- include('../partials/shop-row', { b, ratings, favs }) %><% }) %></div><% } %>
+<% } else { %>
+  <!-- items: filtered instantly in the browser, server-rendered for no-JS -->
+  <div class="ex-layout" data-items data-mission="<%= mission %>" data-q="<%= q %>" data-cat="<%= category %>">
+    <aside class="fpanel" aria-label="Filters">
+      <div><h3>Search items</h3><div class="search"><%- icon('search') %><input class="input" type="search" value="<%= q %>" placeholder="Name or category" data-f-q aria-label="Search items"></div></div>
+      <div><h3>Price up to</h3><div class="row between"><span class="price-out" data-f-price-out><%= Math.ceil(maxPrice) %> EGP</span></div><input type="range" min="10" max="<%= Math.ceil(maxPrice / 10) * 10 %>" step="5" value="<%= Math.ceil(maxPrice / 10) * 10 %>" data-f-price aria-label="Maximum price"></div>
+      <div><h3>Show only</h3>
+        <label class="chk"><input type="checkbox" data-f-open>Open now</label>
+        <label class="chk"><input type="checkbox" data-f-deal>On deal</label>
+        <label class="chk"><input type="checkbox" data-f-express>Express shops</label>
+      </div>
+      <div><h3>Category</h3>
+        <% cats.forEach(c => { %><label class="chk"><input type="checkbox" value="<%= c %>" data-f-cat <%= category === c ? 'checked' : '' %>><%- icon(catIcon(c)) %><%= c %><span><%= products.filter(p => p.category === c).length %></span></label><% }) %>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" data-f-reset>Reset filters</button>
+    </aside>
+    <div>
+      <div class="items-bar">
+        <span class="count" data-f-count aria-live="polite"><%= products.length %> items</span>
+        <label class="row" style="gap:8px"><span class="muted" style="font-size:13.5px">Sort</span>
+          <select class="input" data-f-sort style="min-height:38px;padding:6px 12px;width:auto;border-radius:999px">
+            <option value="popular">Most ordered</option><option value="savings">Biggest savings</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="fast">Fastest arrival</option>
+          </select></label>
+      </div>
+      <% if (q && shopResults.length) { %>
+        <div class="row" style="margin-bottom:14px"><span class="muted" style="font-size:14px">Shops named like this:</span><% shopResults.slice(0, 4).forEach(s => { %><a class="chip" href="/customer/business/<%= s.business_id %>"><%= s.business_name %></a><% }) %></div>
+      <% } %>
+      <div class="item-grid" data-f-grid>
+        <% products.forEach(p => { const data = { id: p.product_id, name: p.product_name, desc: p.description || '', cat: p.category, price: Number(p.price), final: Number(p.final_price), disc: Number(p.discount_amount), have: 0, fav: favs.prodIds.has(p.product_id), icon: catIcon(p.category), shop: p.business_name, sold: p.sold, pct: p.savingsPct }; %>
+          <article class="icard <%= p.business_type %> <%= p.open ? '' : 'closed' %>"
+                   data-name="<%= (p.product_name + ' ' + p.category + ' ' + p.business_name).toLowerCase() %>" data-cat="<%= p.category %>" data-price="<%= Number(p.final_price) %>"
+                   data-open="<%= p.open ? 1 : 0 %>" data-deal="<%= p.savingsPct ? 1 : 0 %>" data-express="<%= p.express ? 1 : 0 %>" data-sold="<%= p.sold %>" data-pct="<%= p.savingsPct %>" data-eta="<%= p.etaMins || 999 %>" data-missions="<%= p.missions.join(' ') %>">
+            <div class="icard-art">
+              <div class="icard-flags"><% if (p.savingsPct) { %><span class="flag flag-deal">−<%= p.savingsPct %>%</span><% } %><% if (p.sold >= 10) { %><span class="flag flag-hot"><%- icon('flame') %><%= p.sold %> ordered</span><% } %><% if (!p.open) { %><span class="flag flag-closed">Closed now</span><% } %></div>
+              <span class="arch <%= p.business_type %>"><%- icon(catIcon(p.category)) %></span>
+            </div>
+            <div class="icard-body">
+              <button class="open-btn" type="button" data-product='<%= JSON.stringify(data) %>' aria-label="Details for <%= p.product_name %>"><h3><%= p.product_name %></h3></button>
+              <span class="shop-line"><a href="/customer/business/<%= p.business_id %>"><%= p.business_name %></a><% if (p.rating) { %> · ★ <%= p.rating.toFixed(1) %><% } %><% if (p.open) { %> · ~<%= p.etaMins %> min<% } %></span>
+              <div class="icard-foot"><span class="price"><% if (p.savingsPct) { %><s><%= fmt.money(p.price) %></s><% } %><%= fmt.money(p.final_price) %> EGP</span><%- include('../partials/add-form', { pid: p.product_id, pname: p.product_name, small: true }) %></div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+      <div class="card" data-f-empty hidden><div class="empty"><div class="empty-mark"><%- icon('search-x') %></div><h2>Nothing matches these filters</h2><p>Raise the price limit or clear a filter.</p><button class="btn btn-ghost" type="button" data-f-reset>Reset filters</button></div></div>
+    </div>
+  </div>
+<% } %>
+<%- include('../partials/product-sheet', { sameZone: true }) %>
+<% } %>

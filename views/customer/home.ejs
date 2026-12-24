@@ -1,0 +1,202 @@
+<% const hour = new Date().getHours(); const part = hour < 5 ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 21 ? 'evening' : 'night';
+   const dayName = new Date().toLocaleDateString('en-GB', { weekday: 'long' });
+   const first = profile.customer_name.split(' ')[0]; %>
+
+<% if (typeof onboarding !== 'undefined' && onboarding) { %>
+  <section class="home-hero">
+    <div>
+      <span class="hh-context"><span class="dot"></span>Welcome to Doorly, <%= first %></span>
+      <h1>First, where’s your <em>door</em>?</h1>
+      <p class="ink2 mt" style="max-width:46ch;font-size:16px">Shops deliver inside their own zone. Tell us where you are and we’ll open your street: the shops that can reach you, their hours, deals and arrival times.</p>
+    </div>
+    <div class="hh-side">
+      <%- include('../partials/art-arches', { cls: 'hh-art' }) %>
+      <form class="tonight form" method="post" action="/customer/addresses" data-validate>
+        <input type="hidden" name="next" value="home">
+        <div class="field"><label for="ob-desc">Your address</label><input class="input" id="ob-desc" name="description" required data-label="Address" maxlength="150" placeholder="12 Road 9, Apt 4"></div>
+        <div class="field"><label for="ob-zone">Neighbourhood</label><select class="input" id="ob-zone" name="zone_id" required data-label="Zone"><option value="">Choose your area…</option><% zones.forEach(z => { %><option value="<%= z.zone_id %>"><%= z.zone_name %></option><% }) %></select></div>
+        <button class="btn btn-rose btn-lg" type="submit">Open my street</button>
+      </form>
+    </div>
+  </section>
+<% } else { %>
+
+<!-- ============ hero ============ -->
+<section class="home-hero">
+  <div class="hh-main">
+    <span class="hh-context"><span class="dot"></span><%= dayName %> <%= part %> in <%= profile.active_zone %> · <%= shops.filter(s => s.is_open_now).length %> of <%= shops.length %> shops open</span>
+    <h1><span class="fx-off">Good <%= part === 'night' ? 'evening' : part %></span><span class="fx-on">Merry Christmas</span>, <%= first %>. What can the neighbourhood <em>bring you</em>?</h1>
+    <button class="hh-search" type="button" data-search-open><%- icon('search') %><span>Search <%= productCount %> items and <%= shops.length %> shops</span><span class="go"><%- icon('arrow-right') %></span></button>
+  </div>
+  <div class="hh-side">
+    <% if (!liveHero) { %><%- include('../partials/art-arches', { cls: 'hh-art' }) %><% } %>
+    <% if (liveHero) { const o = liveHero.order, e = liveHero.eta; %>
+      <a class="live-card" href="/customer/orders/<%= o.order_id %>">
+        <div class="lc-top">
+          <div><span class="lc-live"><i></i>Live · order #<%= o.order_id %><%= liveHero.more ? ' and ' + liveHero.more + ' more' : '' %></span>
+            <h3><%= ['We’ve got your order', 'A rider is on it', 'On the way to you', 'Delivered'][liveHero.stage] %></h3>
+            <p><%= liveHero.parts.map(p => p.business_name).join(' + ') %></p></div>
+          <% if (e) { %><div class="countdown" data-countdown="<%= e.at.toISOString() %>"><%= e.late ? 'Soon' : Math.max(1, e.minsLeft) %><small><%= e.late ? 'running late' : 'min · ~' + fmt.fmtClock(e.at) %></small></div><% } %>
+        </div>
+        <%- include('../partials/ribbon', { stage: liveHero.stage }) %>
+        <span class="lc-cta">Track this order<%- icon('arrow-right') %></span>
+      </a>
+    <% } else if (spotlight) { %>
+      <div class="tonight">
+        <div class="tonight-head"><span>Fastest to your door right now</span><span class="flag flag-express"><%- icon('zap') %><%= spotlight.express ? 'Express' : 'Fastest' %></span></div>
+        <a class="tonight-shop" href="/customer/business/<%= spotlight.business_id %>">
+          <span class="arch arch-64 <%= spotlight.business_type %>"><%= fmt.initials(spotlight.business_name) %></span>
+          <div><h3><%= spotlight.business_name %></h3><p><%= spotlight.description || spotlight.subtype || spotlight.business_type %></p></div>
+        </a>
+        <div class="tonight-stats">
+          <div><strong><%= fmt.fmtClock(spotlight.etaAt) %></strong><small>at your door</small></div>
+          <div><strong><%= fee ? fmt.money(fee) : '–' %></strong><small>EGP delivery</small></div>
+          <div><strong><%= (ratings[spotlight.business_id] && ratings[spotlight.business_id].ratings_count) ? Number(ratings[spotlight.business_id].avg_rating).toFixed(1) + ' / 5' : '– / 5' %></strong><small><%= (ratings[spotlight.business_id] && ratings[spotlight.business_id].ratings_count) ? 'rating' : 'no ratings yet' %></small></div>
+        </div>
+        <a class="btn btn-rose btn-block" href="/customer/business/<%= spotlight.business_id %>">Open <%= spotlight.business_name %></a>
+      </div>
+    <% } %>
+  </div>
+  <div class="acct-bar" aria-label="Your account">
+      <a href="/customer/account#addresses"><span class="ab-ic"><%- icon('map-pin') %></span><span><small>Delivering to</small><strong><%= profile.active_address %></strong></span></a>
+      <a href="/customer/account"><span class="ab-ic"><%- icon('wallet') %></span><span><small>Wallet</small><strong><%= fmt.money(profile.wallet_balance) %> EGP</strong></span></a>
+      <a href="/customer/rewards#vouchers"><span class="ab-ic tang"><%- icon('ticket-percent') %></span><span><small>Vouchers</small><strong><%= voucherCount %> ready</strong></span></a>
+      <a href="/customer/rewards"><span class="ab-ic"><%- icon('stamp') %></span><span><small>Passport</small><strong><%= triedCount %> of <%= shops.length %> shops</strong></span></a>
+    </div>
+</section>
+
+<% if (typeof wrappedReady !== 'undefined' && wrappedReady) { %>
+<a class="wr-banner" href="/customer/wrapped">
+  <span class="wb-ic"><%- icon('sparkles') %></span>
+  <div><strong>Your <%= wrappedYear %> on Doorly is ready</strong><span>Your favourite shop, dish of the year and ordering personality, as a story.</span></div>
+  <span class="wb-go"><%- icon('play') %>Play my Wrapped</span>
+</a>
+<% } %>
+
+<% const hasHistory = usuals.length || again.length || recommended.length; %>
+<% if (hasHistory) { %>
+<!-- ============ chapter 1: for you ============ -->
+<section class="chapter" aria-labelledby="ch-you">
+  <header class="ch-head">
+    <span class="ch-mark"><%- icon('heart') %></span>
+    <div><h2 id="ch-you">Picked up from last time</h2><p>Your regulars, past orders and new things you’ll probably like.</p></div>
+    <a class="more" href="/customer/orders">All orders<%- icon('arrow-right') %></a>
+  </header>
+  <div class="tabcard" data-tabset>
+    <div class="tc-tabs" role="tablist">
+      <% if (usuals.length) { %><button type="button" role="tab" data-tab-btn="usuals"><%- icon('repeat') %>Your usuals <span class="n"><%= usuals.length %></span></button><% } %>
+      <% if (again.length) { %><button type="button" role="tab" data-tab-btn="again"><%- icon('rotate-ccw') %>Order again <span class="n"><%= again.length %></span></button><% } %>
+      <button type="button" role="tab" data-tab-btn="recs"><%- icon('sparkles') %>Picked for you <span class="n"><%= recommended.length %></span></button>
+    </div>
+    <% if (usuals.length) { %>
+    <div class="tc-panel" role="tabpanel" data-tab-panel="usuals">
+      <div class="usual-grid">
+        <% usuals.forEach(u => { const ok = u.inZone && u.is_orderable; %>
+          <div class="usual <%= ok ? '' : 'off' %>">
+            <span class="arch arch-40 <%= ok ? '' : 'off' %>"><%- icon(catIcon(u.category)) %></span>
+            <div style="min-width:0"><h3><%= u.product_name %></h3><span class="sub"><%= u.business_name %> · <span class="times"><%= u.times_ordered %>×</span></span></div>
+            <div class="right"><span class="price"><%= fmt.money(u.final_price) %></span><% if (ok) { %><%- include('../partials/add-form', { pid: u.product_id, pname: u.product_name, small: true }) %><% } else { %><span class="flag flag-closed"><%= u.inZone ? 'Unavailable' : 'Other zone' %></span><% } %></div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+    <% } %>
+    <% if (again.length) { %>
+    <div class="tc-panel" role="tabpanel" data-tab-panel="again">
+      <div class="again-grid">
+        <% again.forEach(o => { %>
+          <div class="again-card">
+            <div class="row between"><div class="stack-mono"><% o.shops.slice(0, 3).forEach(s => { %><span><%= fmt.initials(s) %></span><% }) %></div><span class="o-amount"><%= fmt.money(o.total_amount) %></span></div>
+            <div><h3><%= o.shops.join(' + ') %></h3><p><%= fmt.fmtDate(o.order_date) %> · order #<%= o.order_id %></p></div>
+            <% if (o.sameZone) { %>
+              <form method="post" action="/customer/orders/<%= o.order_id %>/reorder"><input type="hidden" name="address_id" value="<%= profile.active_address_id %>"><button class="btn btn-soft btn-sm btn-block" type="submit"><%- icon('rotate-ccw') %>Put it in my bag again</button></form>
+            <% } else { %><a class="btn btn-ghost btn-sm btn-block" href="/customer/orders/<%= o.order_id %>">Different zone · see order</a><% } %>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+    <% } %>
+    <div class="tc-panel" role="tabpanel" data-tab-panel="recs">
+      <% if (recommended.length) { %><div class="recs"><% recommended.forEach(p => { %><%- include('../partials/rec-card', { p }) %><% }) %></div>
+      <% } else { %><div class="empty" style="padding:28px"><div class="empty-mark"><%- icon('sparkles') %></div><p>Order a little more and this space learns your taste: products you haven’t tried, from the categories you love.</p></div><% } %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- ============ chapter 2: explore ============ -->
+<section class="chapter" aria-labelledby="ch-explore">
+  <header class="ch-head">
+    <span class="ch-mark"><%- icon('compass') %></span>
+    <div><h2 id="ch-explore">Explore your street</h2><p>Shop by what you need, or walk past every door that delivers to <%= profile.active_address %>.</p></div>
+    <a class="more" href="/customer/browse">Open Explore<%- icon('arrow-right') %></a>
+  </header>
+  <div class="missions">
+    <% missions.forEach(m => { %>
+      <a class="mission <%= m.count ? '' : 'empty' %>" href="/customer/browse?mission=<%= m.key %>">
+        <span class="m-ic"><%- icon(m.icon) %></span><strong><%= m.label %></strong><small><%= m.blurb %></small><span class="m-count"><%= m.count %></span>
+      </a>
+    <% }) %>
+  </div>
+  <div class="street-hold">
+    <%- include('../partials/street', { street: shops }) %>
+  </div>
+</section>
+
+<!-- ============ chapter 3: good right now ============ -->
+<section class="chapter" aria-labelledby="ch-now">
+  <header class="ch-head">
+    <span class="ch-mark tang"><%- icon('flame') %></span>
+    <div><h2 id="ch-now">Good right now</h2><p>Deals from the shops, what your neighbours order, and what fits your budget.</p></div>
+    <a class="more" href="/customer/browse?mission=deals">All deals<%- icon('arrow-right') %></a>
+  </header>
+  <% if (deals.length) { %>
+  <div class="hscroll deals-row">
+    <% deals.forEach(p => { %>
+      <div class="deal">
+        <span class="d-pct">−<%= p.savingsPct %>%</span>
+        <span class="arch arch-40 <%= p.business_type %>"><%- icon(catIcon(p.category)) %></span>
+        <div><h3><%= p.product_name %></h3><small><%= p.business_name %><%= p.open ? '' : ' · closed now' %></small></div>
+        <div class="d-foot"><span class="price"><s><%= fmt.money(p.price) %></s><%= fmt.money(p.final_price) %> EGP</span><%- include('../partials/add-form', { pid: p.product_id, pname: p.product_name, small: true }) %></div>
+      </div>
+    <% }) %>
+  </div>
+  <% } %>
+  <div class="now-grid">
+    <div class="tabcard" data-tabset>
+      <div class="tc-tabs" role="tablist">
+        <button type="button" role="tab" data-tab-btn="now"><%- icon(now.icon) %><%= now.title %></button>
+        <button type="button" role="tab" data-tab-btn="trend"><%- icon('trending-up') %>Trending in <%= profile.active_zone %></button>
+      </div>
+      <div class="tc-panel" role="tabpanel" data-tab-panel="now">
+        <p class="tc-note">Picked by the hour from shops open now.</p>
+        <% if (now.items.length) { now.items.slice(0, 6).forEach(p => { %>
+          <div class="line-item">
+            <span class="arch arch-40 <%= p.business_type %>"><%- icon(catIcon(p.category)) %></span>
+            <div style="min-width:0"><h3><%= p.product_name %> <% if (p.savingsPct) { %><span class="flag flag-deal">−<%= p.savingsPct %>%</span><% } %></h3><span class="sub"><a href="/customer/business/<%= p.business_id %>" style="color:inherit"><%= p.business_name %></a><%= p.sold ? ' · ' + p.sold + ' sold ' + trendWindow : '' %></span></div>
+            <div class="right"><span class="price"><%= fmt.money(p.final_price) %></span><%- include('../partials/add-form', { pid: p.product_id, pname: p.product_name, small: true }) %></div>
+          </div>
+        <% }) } else { %><div class="empty" style="padding:28px"><p>Everything on your street is closed right now. Browse anyway and order when they open.</p></div><% } %>
+      </div>
+      <div class="tc-panel" role="tabpanel" data-tab-panel="trend">
+        <p class="tc-note">Most ordered by your neighbours <%= trendWindow %>.</p>
+        <% if (trending.length) { const top = trending[0].sold; trending.forEach((p, i) => { %>
+          <div class="trend-row">
+            <span class="rank-n"><%= i + 1 %></span>
+            <div style="min-width:0"><h3 style="font-size:15px"><%= p.product_name %></h3><span class="sub muted" style="font-size:13px"><%= p.business_name %> · <%= p.sold %> ordered</span><div class="trend-bar"><span style="width:<%= Math.round(p.sold / top * 100) %>%"></span></div></div>
+            <div class="right row" style="gap:10px"><span class="price"><%= fmt.money(p.final_price) %></span><%- include('../partials/add-form', { pid: p.product_id, pname: p.product_name, small: true }) %></div>
+          </div>
+        <% }) } else { %><div class="empty" style="padding:28px"><p>Not enough orders in <%= profile.active_zone %> yet to call a trend.</p></div><% } %>
+      </div>
+    </div>
+    <div class="budget" data-budget data-fee="<%= fee %>">
+      <div><h2>What fits your budget?</h2><p>Slide to a budget. We show what one shop can bring for it, delivery included.</p></div>
+      <div class="budget-amt"><output data-budget-out>100</output><span>EGP total</span></div>
+      <input type="range" min="30" max="400" step="10" value="100" data-budget-range aria-label="Budget in EGP">
+      <div class="budget-list" data-budget-list aria-live="polite"></div>
+      <p class="budget-note">Includes the <%= fmt.money(fee) %> EGP delivery fee for one shop. Open shops first.</p>
+      <script type="application/json" data-budget-data><%- JSON.stringify(budget).replace(/</g, '\\u003c') %></script>
+    </div>
+  </div>
+</section>
+<% } %>

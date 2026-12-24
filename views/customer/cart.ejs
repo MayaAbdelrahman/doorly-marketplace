@@ -1,0 +1,142 @@
+<div class="steps" aria-label="Checkout steps"><span class="on"><b>1</b>Bag</span><i></i><span class="<%= bd.groups.length ? 'on' : '' %>"><b>2</b>Pay</span><i class="road"><%- include('../partials/scooter', { uid: 'step', lines: false }) %></i><span><b>3</b>Track</span></div>
+<div class="page-head"><div><h1>Your bag</h1><p class="question">What exactly will I pay, and why?</p></div></div>
+
+<% if (!profile.active_address) { %>
+  <div class="card"><div class="empty"><div class="empty-mark"><%- icon('map-pin-plus') %></div><h2>Add an address first</h2><p>A bag belongs to your active address, so we know which shops can deliver.</p><a class="btn btn-rose" href="/customer/account#addresses">Add an address</a></div></div>
+<% } else if (!cartId) { %>
+  <div class="card"><div class="empty">
+    <div class="empty-mark"><%- icon('shopping-bag') %></div>
+    <h2>No bag for <%= profile.active_address %> yet</h2>
+    <p>Start one now, or tap + on any product and we’ll start it for you.</p>
+    <div class="row" style="justify-content:center">
+      <form method="post" action="/customer/cart/create"><button class="btn btn-rose" type="submit"><%- icon('plus') %>Start a bag</button></form>
+      <a class="btn btn-ghost" href="/customer/browse">Explore your street</a>
+    </div>
+  </div></div>
+<% } else if (!bd.groups.length) { %>
+  <div class="card"><div class="empty"><div class="empty-mark"><%- icon('shopping-bag') %></div><h2>Your bag is empty</h2><p>Mix shops from <%= profile.active_zone %> in one order. Not sure what you want? Try a mission.</p><div class="row" style="justify-content:center"><a class="btn btn-rose" href="/customer/browse?view=items">Browse items</a><a class="btn btn-ghost" href="/customer/browse?mission=deals">See deals</a></div></div></div>
+<% } else { %>
+<div class="grid g-side">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><div><h2><%= cartCount %> item<%= cartCount === 1 ? '' : 's' %> from <%= bd.groups.length %> shop<%= bd.groups.length === 1 ? '' : 's' %></h2><p>To <%= profile.active_address %>, <%= profile.active_zone %></p></div></div>
+      <% bd.groups.forEach(g => { %>
+        <section class="cart-group">
+          <div class="cart-group-head">
+            <a href="/customer/business/<%= g.business_id %>" style="color:var(--ink);text-decoration:none"><h3><span class="shop-mono"><%= fmt.initials(g.business_name) %></span><%= g.business_name %></h3></a>
+            <span class="flag <%= g.open && g.status === 'Active' ? 'flag-open' : 'flag-closed' %>"><%= g.status !== 'Active' ? 'Unavailable' : g.open ? 'Open now' : 'Closed now' %></span>
+          </div>
+          <% if (g.problems.length) { %>
+            <div class="alert alert-error" style="margin:8px 22px"><%- icon('triangle-alert') %><div><p>This shop can’t be checked out right now.</p><ul><% g.problems.forEach(p => { %><li><%= p %></li><% }) %></ul></div><span></span></div>
+          <% } %>
+          <% g.items.forEach(it => { %>
+            <div class="cart-item <%= it.is_available ? '' : 'unavailable' %>" id="item-<%= it.product_id %>">
+              <div style="min-width:0"><strong><%= it.product_name %></strong> <span class="unit">· <%= fmt.money(it.unit_price) %> each</span>
+                <details class="note-edit">
+                  <summary><% if (it.notes) { %><span class="note-text"><%- icon('message-square-text') %>“<%= it.notes %>”</span><span class="note-act">Edit</span><% } else { %><span class="note-add"><%- icon('pencil') %>Add a note for <%= g.business_name %></span><% } %></summary>
+                  <form method="post" action="/customer/cart/note" class="note-form">
+                    <input type="hidden" name="product_id" value="<%= it.product_id %>"><input type="hidden" name="name" value="<%= it.product_name %>">
+                    <input class="input" name="notes" maxlength="255" value="<%= it.notes || '' %>" placeholder="<%= g.business_type === 'Pharmacy' ? 'e.g. Generic brand is fine' : 'e.g. No onions, extra tahini' %>" aria-label="Note for <%= it.product_name %>">
+                    <div class="note-chips" data-note-chips="<%= g.business_type === 'Pharmacy' ? 'Pharmacy' : 'Restaurant' %>"></div>
+                    <div class="row" style="gap:8px"><button class="btn btn-primary btn-sm" type="submit">Save note</button><% if (it.notes) { %><button class="btn btn-ghost btn-sm" type="submit" name="notes" value="">Remove note</button><% } %></div>
+                  </form>
+                </details>
+              </div>
+              <span class="price"><%= fmt.money(it.line_total) %></span>
+              <form method="post" action="/customer/cart/set" class="qty" data-qty-form>
+                <input type="hidden" name="product_id" value="<%= it.product_id %>"><input type="hidden" name="name" value="<%= it.product_name %>">
+                <button type="submit" name="qty" value="<%= it.quantity - 1 %>" aria-label="<%= it.quantity === 1 ? 'Remove ' + it.product_name : 'One less ' + it.product_name %>"><%- icon(it.quantity === 1 ? 'trash-2' : 'minus') %></button>
+                <output aria-label="Quantity"><%= it.quantity %></output>
+                <button type="submit" name="qty" value="<%= it.quantity + 1 %>" aria-label="One more <%= it.product_name %>" <%= it.quantity >= 10 ? 'disabled title="10 is the limit per product"' : '' %>><%- icon('plus') %></button>
+              </form>
+            </div>
+          <% }) %>
+        </section>
+      <% }) %>
+      <% if (suggestions.length) { %>
+        <div style="border-top:1px solid var(--line-soft);padding:18px 22px 10px"><h3 class="serif" style="font-size:19px">Rides along free</h3><p class="muted" style="font-size:13.5px">You already pay delivery for these shops, so adding from them costs no extra fee.</p></div>
+        <div class="ride-free">
+          <% suggestions.forEach(p => { %>
+            <div class="rf"><div style="min-width:0"><strong><%= p.product_name %></strong><small><%= p.business_name %> · <%= fmt.money(p.final_price) %> EGP<%= p.savingsPct ? ' · −' + p.savingsPct + '%' : '' %></small></div><%- include('../partials/add-form', { pid: p.product_id, pname: p.product_name, small: true }) %></div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+    <div class="optimizer">
+      <span class="op-ic"><%- icon('route') %></span>
+      <% if (bd.smallest) { %>
+        <div><strong>You’re paying <%= bd.groups.length %> delivery fees</strong><p>Each shop is its own delivery, so <%= bd.groups.length %> shops cost <%= fmt.money(bd.fees) %> EGP in delivery. Your <%= bd.smallest.business_name %> part is only <%= fmt.money(bd.smallest.subtotal) %> EGP of items but carries a full <%= fmt.money(bd.fee) %> EGP fee.</p></div>
+      <% } else { %>
+        <div><strong>One shop, one delivery</strong><p>Anything else from <%= bd.groups[0].business_name %> rides along free. A second shop would add <%= fmt.money(bd.fee) %> EGP.</p></div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="stack">
+    <section class="drop" data-drop aria-labelledby="drop-title">
+      <div class="drop-head">
+        <h2 id="drop-title">Your delivery</h2>
+        <% if (arrival) { %><div class="when">~<%= fmt.fmtClock(arrival) %><small>if you order now</small></div><% } %>
+      </div>
+      <div class="drop-scene">
+        <div class="drop-from" aria-hidden="true"><% bd.groups.slice(0, 3).forEach(g => { %><span class="drop-arch"><%= fmt.initials(g.business_name) %></span><% }) %></div>
+        <div class="drop-scooter"><%- include('../partials/scooter', { uid: 'drop', label: 'A Doorly rider on a scooter, heading to your door' }) %></div>
+        <div class="drop-to" aria-hidden="true"><span class="drop-door"></span></div>
+        <div class="drop-road"></div>
+      </div>
+      <div class="drop-facts">
+        <div><small>Ride to you</small><strong><%= ride ? '~' + Math.round(ride) + ' min' : 'Zone average' %></strong></div>
+        <div><small>Riders</small><strong><%= bd.groups.length === 1 ? '1 rider' : bd.groups.length + ' riders' %></strong></div>
+        <div><small>Delivery</small><strong><%= fmt.money(bd.fees) %> EGP</strong></div>
+      </div>
+      <p class="drop-note"><%- icon('map-pin') %>To <%= profile.active_address %>. One rider per shop, all from <%= profile.active_zone %>.</p>
+    </section>
+    <div class="receipt" aria-labelledby="rcpt-title">
+      <h2 id="rcpt-title">How your total is built</h2>
+      <p class="muted" style="font-size:13.5px">One delivery per shop, at the <%= bd.zone ? bd.zone.zone_name : '' %> fee.</p>
+      <% bd.groups.forEach(g => { %>
+        <div class="rcpt-group">
+          <div class="rcpt-line rcpt-biz"><span><%= g.business_name %></span><span><%= fmt.money(g.subtotal) %></span></div>
+          <div class="rcpt-line fee"><span>Delivery from <%= g.business_name %></span><span><%= fmt.money(g.fee) %></span></div>
+        </div>
+      <% }) %>
+      <div class="rcpt-group">
+        <div class="rcpt-line"><span>Items subtotal</span><span><%= fmt.money(bd.subtotal) %></span></div>
+        <div class="rcpt-line"><span>Delivery (<%= bd.groups.length %> × <%= fmt.money(bd.fee) %>)</span><span><%= fmt.money(bd.fees) %></span></div>
+        <div class="rcpt-line discount" id="discount-line" hidden><span class="lbl">Voucher</span><span class="val">− 0.00</span></div>
+      </div>
+      <div class="rcpt-total"><span>You pay</span><strong><span id="grand-total" data-base="<%= bd.total %>"><%= fmt.money(bd.total) %></span> <small style="font-size:14px;font-family:var(--text);letter-spacing:0;color:var(--ink-3)">EGP</small></strong></div>
+      <% if (savings > 0) { %><div class="savings"><%- icon('piggy-bank') %>Shop discounts are saving you <%= fmt.money(savings) %> EGP<span data-saving-extra></span></div><% } %>
+      <p class="rcpt-why">Vouchers take money off the items only, never the delivery fees.</p>
+    </div>
+
+    <div class="card" style="padding:22px 24px">
+      <h2>Pay and place order</h2>
+      <form class="form mt" method="post" action="/customer/checkout" data-validate data-checkout>
+        <% if (best) { %><div class="best-v"><%- icon('ticket-percent') %><span>We applied your best voucher, <strong><%= best.promo_code %></strong>: it saves <strong><%= fmt.money(best.value) %> EGP</strong>.</span></div><% } %>
+        <div class="field">
+          <label for="voucher-select">Voucher</label>
+          <select class="input" id="voucher-select" name="voucher_id">
+            <option value=""><%= vouchers.length ? 'Don’t use a voucher' : 'No vouchers right now' %></option>
+            <% vouchers.forEach(v => { %><option value="<%= v.voucher_id %>" <%= best && best.voucher_id === v.voucher_id ? 'selected' : '' %>><%= v.promo_code %>: saves <%= fmt.money(voucherValues[v.voucher_id] || 0) %> EGP on this bag (until <%= fmt.fmtDate(v.expiry_date) %>)</option><% }) %>
+          </select>
+        </div>
+        <div class="field"><span class="label">Payment method</span>
+          <div class="choice" style="grid-template-columns:1fr">
+            <input type="radio" id="pay-cash" name="payment_method" value="Cash" checked><label for="pay-cash"><%- icon('banknote') %><span>Cash<small>Pay the rider at the door</small></span></label>
+            <input type="radio" id="pay-card" name="payment_method" value="Card" <%= cards.some(c => !c.expired) ? '' : 'disabled' %>><label for="pay-card"><%- icon('credit-card') %><span>Card<small><%= cards.some(c => !c.expired) ? 'Whole amount on one saved card' : 'No valid saved card' %></small></span></label>
+            <input type="radio" id="pay-wallet" name="payment_method" value="Wallet" data-balance="<%= Number(profile.wallet_balance) %>" <%= Number(profile.wallet_balance) >= bd.total ? '' : 'disabled' %>><label for="pay-wallet"><%- icon('wallet') %><span>Wallet<small id="wallet-note">Balance <%= fmt.money(profile.wallet_balance) %> EGP<%= Number(profile.wallet_balance) >= bd.total ? '' : ', not enough' %></small></span></label>
+          </div>
+          <% if (!cards.length) { %><span class="hint"><a href="/customer/account#cards">Save a card</a> to pay by card.</span><% } %>
+        </div>
+        <div class="field" data-show-when="payment_method=Card"><label for="card_id">Card</label>
+          <select class="input" id="card_id" name="card_id" required data-label="Card">
+            <% cards.forEach(c => { %><option value="<%= c.card_id %>" <%= c.expired ? 'disabled' : '' %>>•••• <%= c.last_four_digits %> (<%= c.card_holder_name %>)<%= c.expired ? ', expired' : '' %></option><% }) %>
+          </select></div>
+        <button class="btn btn-rose btn-lg btn-block" type="submit" <%= bd.blocked ? 'disabled' : '' %>>Place order · <span data-total-mirror><%= fmt.money(bd.total) %></span> EGP</button>
+        <% if (bd.blocked) { %><p class="hint" style="color:var(--coral-ink)"><%- icon('triangle-alert') %>Fix the shops marked in your bag first.</p><% } %>
+      </form>
+    </div>
+  </div>
+</div>
+<% } %>

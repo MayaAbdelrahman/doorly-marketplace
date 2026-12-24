@@ -1,0 +1,9 @@
+<section class="empty empty-page">
+  <div class="empty-mark"><%- icon('route-off') %></div>
+  <h1><%= heading %></h1>
+  <p><%= detail %></p>
+  <a class="btn btn-primary" href="<%= user ? '/' + user.role : '/' %>"><%- icon('house') %>Go to my home page</a>
+  <% if (typeof tech !== 'undefined' && tech) { %>
+    <details class="tech"><summary>Technical details</summary><code><%= tech %></code></details>
+  <% } %>
+</section>

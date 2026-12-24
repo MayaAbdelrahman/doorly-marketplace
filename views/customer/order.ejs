@@ -1,0 +1,143 @@
+<% const isCancelled = order.status === 'Cancelled';
+   const headline = isCancelled ? 'Order cancelled' : order.status === 'Delivered' ? 'Delivered. Enjoy!' : ['We’ve got your order', 'A rider is on it', 'On the way to you', 'Delivered'][stage]; %>
+<a href="/customer/orders" class="muted" style="display:inline-flex;gap:6px;align-items:center;margin-bottom:14px;text-decoration:none;font-weight:600"><%- icon('arrow-left') %>Orders</a>
+
+<section class="track" <% if (live) { %>data-poll="/customer/api/orders/<%= order.order_id %>" data-signature="<%= signature %>"<% } %> aria-live="polite">
+  <div class="track-top">
+    <div>
+      <span class="hero-hi"><% if (live) { %><span class="live-dot"></span>Live · <% } %>Order #<%= order.order_id %> · <%= order.zone_name %></span>
+      <h1 style="margin-top:8px"><%= headline %></h1>
+      <p class="sub">Placed <%= fmt.fmtDateTime(order.order_date) %> · <%= parts.length %> shop<%= parts.length === 1 ? '' : 's' %> · paid by <%= (order.payment_method || '–').toLowerCase() %></p>
+    </div>
+    <% if (live && latest) { %>
+      <div class="countdown" data-countdown="<%= latest.at.toISOString() %>"><%= latest.late ? 'Soon' : Math.max(1, latest.minsLeft) %><small><%= latest.late ? 'running a little late' : 'min · around ' + fmt.fmtClock(latest.at) %></small></div>
+    <% } else if (order.status === 'Delivered') { %>
+      <div class="countdown done">Enjoy</div>
+    <% } %>
+  </div>
+
+  <% const H = Math.max(220, parts.length * 92 + 40); const homeY = H / 2; %>
+  <svg class="track-map" viewBox="0 0 1000 <%= H %>" role="img" aria-label="Schematic route from <%= parts.map(p => p.business_name).join(' and ') %> to your door" data-map>
+    <defs><linearGradient id="route-sun" gradientUnits="userSpaceOnUse" x1="124" y1="0" x2="858" y2="0"><stop offset="0" stop-color="#F0396F"/><stop offset="1" stop-color="#FF7A3D"/></linearGradient></defs>
+    <% parts.forEach((p, i) => { const y = parts.length === 1 ? homeY : 50 + i * ((H - 100) / Math.max(1, parts.length - 1)); const d = `M124 ${y} C 300 ${y - 70}, 420 ${y + 80}, 560 ${(y + homeY) / 2} S 760 ${homeY}, 858 ${homeY}`; %>
+      <g class="route-g" data-status="<%= p.status %>" data-picked="<%= p.picked_up_at ? new Date(p.picked_up_at).toISOString() : '' %>" data-ride="<%= p.rideMins %>">
+        <path d="<%= d %>" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10" stroke-linecap="round"/>
+        <path d="<%= d %>" fill="none" stroke="<%= p.status === 'Cancelled' ? 'rgba(255,255,255,.18)' : 'url(#route-sun)' %>" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="<%= p.status === 'Delivered' ? '1 1' : p.status === 'Cancelled' ? '0.02 0.03' : '0 1' %>" class="route-progress"/>
+        <path d="<%= d %>" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+        <g transform="translate(70 <%= y - 34 %>)">
+          <path d="M0 64V26a27 27 0 0 1 54 0v38z" fill="<%= p.status === 'Cancelled' ? '#443C42' : '#FDEAF0' %>"/>
+          <text x="27" y="46" text-anchor="middle" font-family="Fraunces Variable, Georgia, serif" font-size="17" fill="#B01E4E"><%= fmt.initials(p.business_name) %></text>
+        </g>
+        <text x="97" y="<%= y + 48 %>" text-anchor="middle" font-family="Instrument Sans Variable, sans-serif" font-size="12.5" fill="#D3CCD2"><%= p.business_name.length > 18 ? p.business_name.slice(0, 17) + '…' : p.business_name %></text>
+        <% if (p.status !== 'Cancelled') { %>
+          <g class="rider" data-rider transform="translate(124 <%= y %>)">
+            <ellipse cy="-2" rx="44" ry="9" fill="#FF7A3D" opacity=".16"><% if (live && p.status === 'Picked Up') { %><animate attributeName="rx" values="38;52;38" dur="1.8s" repeatCount="indefinite"/><% } %></ellipse>
+            <%- include('../partials/scooter', { uid: 'r' + i, at: [-66, -60, 116], lines: p.status === 'Picked Up', dark: true }) %>
+          </g>
+        <% } %>
+      </g>
+    <% }) %>
+    <g transform="translate(858 <%= homeY - 48 %>)">
+      <path d="M0 96V42a42 42 0 0 1 84 0v54z" fill="<%= order.status === 'Delivered' ? 'url(#route-sun)' : '#FAF8F6' %>"/>
+      <circle cx="62" cy="62" r="4.5" fill="<%= order.status === 'Delivered' ? '#FFFFFF' : '#FF7A3D' %>"/>
+    </g>
+    <text x="900" y="<%= homeY + 70 %>" text-anchor="middle" font-family="Instrument Sans Variable, sans-serif" font-size="12.5" fill="#D3CCD2">Your door</text>
+  </svg>
+  <div class="map-note"><span>Schematic route: the rider’s position is estimated from the pickup time and the zone’s average ride, not GPS.</span><% if (live) { %><span class="poll"><i></i>Updates itself when your order moves</span><% } %></div>
+</section>
+
+<div class="row" style="margin-bottom:18px">
+  <% if (cancellable) { %>
+    <form method="post" action="/customer/orders/<%= order.order_id %>/cancel"
+          data-confirm="All <%= parts.length %> part<%= parts.length === 1 ? '' : 's' %> of this order will be cancelled. <%= refundPreview > 0 ? (order.payment_method === 'Cash' ? 'You won’t be charged the ' + fmt.money(refundPreview) + ' EGP (cash order).' : fmt.money(refundPreview) + ' EGP goes back to your wallet right away.') : '' %> This can’t be undone."
+          data-confirm-title="Cancel order #<%= order.order_id %>?" data-confirm-ok="Cancel order">
+      <button class="btn btn-danger-ghost" type="submit"><%- icon('x') %>Cancel order<%= refundPreview > 0 ? ' · refund ' + fmt.money(refundPreview) + ' EGP' : '' %></button>
+    </form>
+  <% } else if (live) { %>
+    <span class="hint"><%- icon('lock') %>Part of this order was already picked up, so it can’t be cancelled.</span>
+  <% } %>
+  <% if (!live) { %><button class="btn btn-dark" type="button" data-open-dialog="reorder-dlg"><%- icon('rotate-ccw') %>Order this again</button><% } %>
+  <a class="btn btn-ghost" href="/customer/orders/<%= order.order_id %>/receipt"><%- icon('receipt-text') %>Receipt</a>
+</div>
+
+<% const nextText = order.status === 'Cancelled' ? null : stage === 0 ? ['Finding riders', 'Your order is in. A rider from ' + order.zone_name + ' is assigned to each shop automatically.'] : stage === 1 ? ['Riders are heading to the shops', 'Each shop is a separate pickup. You can still cancel until the first pickup happens.'] : stage === 2 ? ['On the way to your door', 'At least one part is on the road. Have the door open' + (order.payment_method === 'Cash' ? ' and cash ready.' : '.')] : ['Delivered', 'Rate each shop and rider below. Reviews help your neighbours choose.']; %>
+<div class="grid g-side">
+  <div class="list">
+    <% if (nextText) { %><div class="next-box"><%- icon('info') %><div><strong><%= nextText[0] %></strong><p><%= nextText[1] %></p></div></div><% } %>
+    <% parts.forEach(p => {
+         const st = p.status; const steps = ['Placed', 'Assigned', 'Picked Up', 'Delivered']; const idx = steps.indexOf(st); %>
+      <article class="part">
+        <div class="part-head">
+          <div><h3><span class="shop-mono Restaurant"><%= fmt.initials(p.business_name) %></span><%= p.business_name %></h3>
+            <span class="muted" style="font-size:13.5px;display:block;margin-top:6px"><%= fmt.money(p.total_price) %> EGP items + <%= fmt.money(p.delivery_fee) %> delivery<%= p.rider_name ? ' · rider ' + p.rider_name : '' %></span></div>
+          <span class="pill <%= fmt.statusClass(st) %>"><%= st %></span>
+        </div>
+        <div class="part-body">
+          <%- include('../partials/ribbon', { stage: st === 'Delivered' ? 3 : Math.max(idx, 0), isCancelled: st === 'Cancelled', light: true, times: [order.order_date, p.assigned_at, p.picked_up_at, p.delivered_at] }) %>
+          <% if (p.eta) { %>
+            <div class="eta-line <%= p.eta.late ? 'late' : '' %>"><%- icon('clock') %><div><strong><%= p.eta.late ? 'Running late (expected ' + fmt.fmtClock(p.eta.at) + ')' : 'Around ' + fmt.fmtClock(p.eta.at) + ', in about ' + p.eta.minsLeft + ' min' %></strong><br><%= p.eta.basis %></div></div>
+          <% } %>
+          <% if (st === 'Cancelled') { %><p class="muted">This part was cancelled and refunded.</p><% } %>
+        </div>
+        <% if (st === 'Delivered' && (!p.has_feedback || p.rider_rating === null)) { %>
+          <div class="part-foot">
+            <% if (!p.has_feedback) { %><button class="btn btn-soft btn-sm" type="button" data-open-dialog="fb-dlg" data-fill='<%= JSON.stringify({ _action: "/customer/orders/" + order.order_id + "/parts/" + p.suborder_id + "/feedback", _biz: p.business_name }) %>'><%- icon('message-square-text') %>Review <%= p.business_name %></button><% } %>
+            <% if (p.rider_rating === null && p.rider_name) { %>
+              <form class="inline-form" method="post" action="/customer/orders/<%= order.order_id %>/parts/<%= p.suborder_id %>/rate-rider">
+                <span class="ink2" style="font-size:14px">Rate <%= p.rider_name %></span>
+                <span class="star-input" role="radiogroup" aria-label="Rider rating">
+                  <% [5,4,3,2,1].forEach(n => { %><input type="radio" id="rr<%= p.suborder_id %>-<%= n %>" name="rider_rating" value="<%= n %>" required><label for="rr<%= p.suborder_id %>-<%= n %>" title="<%= n %> star<%= n > 1 ? 's' : '' %>">★</label><% }) %>
+                </span>
+                <button class="btn btn-ghost btn-sm" type="submit">Rate</button>
+              </form>
+            <% } else if (p.rider_rating !== null) { %>
+              <span class="hint"><%- icon('badge-check') %>You rated <%= p.rider_name || 'the rider' %> <%= p.rider_rating %>★</span>
+            <% } %>
+          </div>
+        <% } else if (st === 'Delivered') { %>
+          <div class="part-foot"><span class="hint"><%- icon('badge-check') %>Reviewed, and you rated <%= p.rider_name || 'the rider' %> <%= p.rider_rating %>★. Thanks!</span></div>
+        <% } %>
+      </article>
+    <% }) %>
+  </div>
+
+  <div class="receipt">
+    <h2>Receipt</h2>
+    <div class="rcpt-group">
+      <% parts.forEach(p => { %><div class="rcpt-line rcpt-biz"><span><%= p.business_name %></span><span><%= fmt.money(p.total_price) %></span></div><div class="rcpt-line fee"><span>Delivery</span><span><%= fmt.money(p.delivery_fee) %></span></div><% }) %>
+    </div>
+    <div class="rcpt-group">
+      <div class="rcpt-line"><span>Items</span><span><%= fmt.money(items) %></span></div>
+      <div class="rcpt-line"><span>Delivery fees</span><span><%= fmt.money(fees) %></span></div>
+      <% if (Number(order.discount_amount) > 0) { %><div class="rcpt-line discount"><span>Voucher</span><span>− <%= fmt.money(order.discount_amount) %></span></div><% } %>
+    </div>
+    <div class="rcpt-total"><span>Paid</span><strong><%= fmt.money(order.total_amount) %></strong></div>
+    <% if (Number(order.refunded_amount) > 0) { %><div class="rcpt-line discount" style="margin-top:8px"><span>Refunded<%= order.payment_method === 'Cash' ? ' (not collected)' : ' to wallet' %></span><span><%= fmt.money(order.refunded_amount) %></span></div><% } %>
+  </div>
+</div>
+
+<dialog class="modal" id="fb-dlg" aria-labelledby="fb-title">
+  <form class="modal-card form" method="post" action="" data-validate>
+    <div class="row between"><h2 id="fb-title">Review <span data-fill-text="_biz"></span></h2><button class="icon-btn" type="button" data-close-dialog aria-label="Close"><%- icon('x') %></button></div>
+    <div class="field"><span class="label">Your rating</span>
+      <span class="star-input" role="radiogroup" aria-label="Rating"><% [5,4,3,2,1].forEach(n => { %><input type="radio" id="fr-<%= n %>" name="rating" value="<%= n %>" required><label for="fr-<%= n %>" title="<%= n %> star<%= n > 1 ? 's' : '' %>">★</label><% }) %></span></div>
+    <div class="field"><label for="fb-h">Headline</label><input class="input" id="fb-h" name="headline" required data-label="Headline" maxlength="100" placeholder="Hot, quick and well packed"></div>
+    <div class="field"><label for="fb-d">Details <span class="opt">(optional)</span></label><textarea class="input" id="fb-d" name="description" maxlength="500"></textarea></div>
+    <div class="modal-actions"><button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button><button class="btn btn-primary" type="submit">Post review</button></div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="reorder-dlg" aria-labelledby="ro-title">
+  <form class="modal-card form" method="post" action="/customer/orders/<%= order.order_id %>/reorder">
+    <div class="row between"><h2 id="ro-title">Order this again</h2><button class="icon-btn" type="button" data-close-dialog aria-label="Close"><%- icon('x') %></button></div>
+    <p class="modal-body">Products that are still available go into a fresh bag for the address you pick, and it becomes your active address. These shops are in <%= order.zone_name %>, so only addresses there work.</p>
+    <% if (sameZoneAddresses.length) { %>
+      <div class="choice" style="grid-template-columns:1fr">
+        <% sameZoneAddresses.forEach((a, i) => { %><input type="radio" id="ro-<%= a.address_id %>" name="address_id" value="<%= a.address_id %>" <%= i === 0 ? 'checked' : '' %>><label for="ro-<%= a.address_id %>"><%- icon('map-pin') %><span><%= a.description %><small><%= a.zone_name %><%= a.is_active ? ' · active now' : '' %></small></span></label><% }) %>
+      </div>
+      <div class="modal-actions"><button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button><button class="btn btn-primary" type="submit">Put it in my bag</button></div>
+    <% } else { %>
+      <div class="alert alert-info"><%- icon('info') %><div><p>You have no address in <%= order.zone_name %>. Add one to reorder.</p><a class="alert-fix" href="/customer/account#addresses">Add an address</a></div><span></span></div>
+    <% } %>
+  </form>
+</dialog>

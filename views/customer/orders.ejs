@@ -1,0 +1,36 @@
+<div class="page-head">
+  <div><h1>Orders</h1><p class="question">Where is my order now, and when will it arrive?</p></div>
+</div>
+<% if (orders.length) { %>
+<div class="stats">
+  <div><small>Orders</small><strong><%= orders.length %></strong></div>
+  <div><small>Spent with local shops</small><strong><%= fmt.money(spent) %></strong></div>
+  <div><small>Saved with vouchers</small><strong><%= fmt.money(saved) %></strong></div>
+  <div><small>Your most-ordered shop</small><strong style="font-size:22px"><%= topShop ? topShop[0] : '–' %></strong></div>
+</div>
+<% } %>
+<nav class="tabs">
+  <a class="tab <%= filter === 'all' ? 'active' : '' %>" href="/customer/orders">All <span class="count"><%= orders.length %></span></a>
+  <a class="tab <%= filter === 'live' ? 'active' : '' %>" href="/customer/orders?show=live">On the way <span class="count"><%= live.length %></span></a>
+  <a class="tab <%= filter === 'past' ? 'active' : '' %>" href="/customer/orders?show=past">Past <span class="count"><%= orders.length - live.length %></span></a>
+</nav>
+<% if (!shown.length) { %>
+  <div class="panel"><div class="empty"><div class="empty-mark"><%- icon('receipt') %></div><h2><%= filter === 'live' ? 'Nothing on the way' : 'No orders yet' %></h2><p><%= filter === 'live' ? 'Orders you place show up here live, with a countdown.' : 'Your first order shows up here with live tracking.' %></p><a class="btn btn-rose" href="/customer/browse">Explore your street</a></div></div>
+<% } else { %>
+  <div class="list">
+    <% shown.forEach(o => { const isLive = live.includes(o); const e = etas[o.order_id]; const shops = shopsOf[o.order_id] || []; %>
+      <a class="order-row <%= isLive ? 'live' : '' %>" href="/customer/orders/<%= o.order_id %>">
+        <span class="o-icon"><%- icon(isLive ? 'bike' : o.status === 'Cancelled' ? 'circle-x' : 'package-check') %></span>
+        <div style="min-width:0">
+          <h3><%= shops.length ? shops.join(' + ') : 'Order #' + o.order_id %></h3>
+          <span class="o-meta">#<%= o.order_id %> · <%= fmt.fmtDateTime(o.order_date) %> · <%= (o.payment_method || 'unpaid').toLowerCase() %><%= Number(o.discount_amount) > 0 ? ' · voucher −' + fmt.money(o.discount_amount) : '' %></span>
+        </div>
+        <div class="o-right">
+          <% if (e) { %><span class="eta <%= e.late ? 'late' : '' %>"><%- icon('clock') %><%= e.late ? 'Running late' : 'Arrives ~' + fmt.fmtClock(e.at) %></span><% } else { %><span class="pill <%= fmt.statusClass(o.status) %>"><%= o.status %></span><% } %>
+          <span class="o-amount"><%= fmt.money(o.total_amount) %> EGP</span>
+          <% if (Number(o.refunded_amount) > 0) { %><span class="hint"><%= fmt.money(o.refunded_amount) %> refunded</span><% } %>
+        </div>
+      </a>
+    <% }) %>
+  </div>
+<% } %>

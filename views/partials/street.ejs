@@ -1,0 +1,19 @@
+<% const h = new Date().getHours(); const tod = h >= 6 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'evening' : 'night';
+   const openN = street.filter(s => s.is_open_now).length; %>
+<div class="street-wrap <%= tod %>">
+  <div class="street-sky"><span><%= openN %> of <%= street.length %> doors open on your street right now</span><span class="sun" aria-hidden="true"></span></div>
+  <div class="street" role="list" aria-label="Shops in <%= profile.active_zone %>">
+    <% street.forEach(s => { const r = ratings[s.business_id]; %>
+      <a class="front <%= s.business_type %> <%= s.is_open_now ? 'open' : '' %>" href="/customer/business/<%= s.business_id %>" role="listitem" aria-label="<%= s.business_name %>, <%= s.is_open_now ? 'open now' : 'closed' %>">
+        <span class="front-sign"><%= s.business_name %></span>
+        <div class="front-body">
+          <div class="awning"></div><i class="fx-bulbs" aria-hidden="true"></i>
+          <span class="front-tag"><% if (s.is_open_now) { %><span class="flag flag-open"><%- icon('door-open') %>Open</span><% } else { %><span class="flag flag-closed"><%- icon('moon') %><%= s.opensIn !== null ? 'Opens ' + fmt.fmtTime(s.opening_hour) : 'Closed' %></span><% } %></span>
+          <div class="front-row"><div class="window"></div><div class="front-door"></div></div>
+        </div>
+        <div class="front-meta"><span><%= s.business_type === 'Pharmacy' ? 'Pharmacy' : (s.subtype || 'Restaurant') %></span><span><% if (r && r.ratings_count) { %><strong>★ <%= Number(r.avg_rating).toFixed(1) %></strong><% } else { %>– / 5<% } %><%= s.is_open_now ? ' · ~' + s.etaMins + ' min' : '' %></span></div>
+      </a>
+    <% }) %>
+  </div>
+  <div class="street-ground"></div>
+</div>

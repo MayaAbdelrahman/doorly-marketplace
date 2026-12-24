@@ -1,0 +1,6 @@
+<aside class="auth-side">
+  <%- include('../partials/art-arches', { cls: 'start-art' }) %>
+  <a class="brand" href="/"><%- include('../partials/logo') %><span class="brand-name">Doorly</span></a>
+  <h2><%= { customer: 'Your neighbourhood, delivered.', partner: 'Your shop, on every phone nearby.', rider: 'Ride your own zone. Know what you earn.', admin: 'Keep the whole neighbourhood moving.' }[role] %></h2>
+  <p><%= { customer: 'Live routes, every fee explained, deals from the shops around you and a passport of the places you’ve discovered.', partner: 'Customers in your zone see your menu, your hours, your best sellers and your reviews the moment you’re approved.', rider: 'Deliveries come from your zone only, and your earnings and speed are always one tap away.', admin: 'Approvals, zones, riders and revenue, all in one calm dashboard.' }[role] %></p>
+</aside>

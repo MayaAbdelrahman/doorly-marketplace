@@ -1,0 +1,36 @@
+<div class="rc-page">
+  <div class="rc-actions no-print">
+    <a class="btn btn-ghost" href="/customer/orders/<%= order.order_id %>"><%- icon('arrow-left') %>Back to order</a>
+    <button class="btn btn-rose" type="button" onclick="window.print()"><%- icon('printer') %>Print or save as PDF</button>
+  </div>
+  <article class="rc">
+    <header class="rc-head">
+      <div class="rc-brand"><%- include('../partials/logo') %><div><strong>Doorly</strong><span>Your neighbourhood, delivered.</span></div></div>
+      <div class="rc-meta"><h1>Receipt</h1><span>Order #<%= order.order_id %></span><span><%= fmt.fmtDateTime(order.order_date) %></span></div>
+    </header>
+    <div class="rc-info">
+      <div><small>Billed to</small><strong><%= user.name %></strong><span><%= address || '–' %>, <%= order.zone_name %></span></div>
+      <div><small>Payment</small><strong><%= order.payment_method || '–' %></strong><span>Status: <%= order.status %></span></div>
+    </div>
+    <% shops.forEach(s => { %>
+      <section class="rc-shop">
+        <div class="rc-shop-head"><strong><%= s.business_name %></strong><span class="<%= s.status === 'Cancelled' ? 'rc-cancel' : '' %>"><%= s.status %><%= s.rider_name ? ' · rider ' + s.rider_name : '' %></span></div>
+        <table class="rc-table">
+          <% s.lines.forEach(l => { %>
+            <tr><td class="q"><%= l.quantity %>×</td><td><%= l.product_name %><% if (l.notes) { %><small>“<%= l.notes %>”</small><% } %></td><td class="n"><%= fmt.money(l.unit_price) %></td><td class="n"><%= fmt.money(l.line_total) %></td></tr>
+          <% }) %>
+          <tr class="sub"><td></td><td>Items</td><td></td><td class="n"><%= fmt.money(s.total_price) %></td></tr>
+          <tr class="sub"><td></td><td>Delivery</td><td></td><td class="n"><%= fmt.money(s.delivery_fee) %></td></tr>
+        </table>
+      </section>
+    <% }) %>
+    <table class="rc-total">
+      <tr><td>Items</td><td class="n"><%= fmt.money(items) %></td></tr>
+      <tr><td>Delivery fees</td><td class="n"><%= fmt.money(fees) %></td></tr>
+      <% if (Number(order.discount_amount) > 0) { %><tr><td>Voucher discount</td><td class="n">− <%= fmt.money(order.discount_amount) %></td></tr><% } %>
+      <% if (Number(order.refunded_amount) > 0) { %><tr><td>Refunded</td><td class="n">− <%= fmt.money(order.refunded_amount) %></td></tr><% } %>
+      <tr class="grand"><td>Total paid</td><td class="n"><%= fmt.money(order.total_amount) %> EGP</td></tr>
+    </table>
+    <footer class="rc-foot">Thank you for ordering from the shops around you. Cancelled parts aren’t charged.</footer>
+  </article>
+</div>

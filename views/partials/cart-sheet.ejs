@@ -1,0 +1,23 @@
+<div class="cs-wrap" id="cart-sheet-body">
+  <div class="cs-head">
+    <div><h2>Your bag</h2><small class="muted"><%= profile && profile.active_address ? 'To ' + profile.active_address : 'No active address' %></small></div>
+    <button class="icon-btn" type="button" data-close-dialog aria-label="Close bag"><%- icon('x') %></button>
+  </div>
+  <% if (!cartItems || !cartItems.length) { %>
+    <div class="cs-body"><div class="empty"><div class="empty-mark"><%- icon('shopping-bag') %></div><h2>Nothing here yet</h2><p>Add something from a shop that delivers to you. You can mix shops in one order.</p><a class="btn btn-primary" href="/customer/browse">Explore shops</a></div></div>
+  <% } else {
+       const shops = []; cartItems.forEach(i => { let s = shops.find(x => x.id === i.business_id); if (!s) { s = { id: i.business_id, name: i.business_name, items: [], sub: 0 }; shops.push(s); } s.items.push(i); s.sub += Number(i.line_total); });
+       const sub = shops.reduce((a, s) => a + s.sub, 0); %>
+    <div class="cs-body">
+      <% shops.forEach(s => { %>
+        <div class="cs-shop"><span class="shop-mono Restaurant" style="width:28px;height:28px;border-radius:9px;font-size:11px"><%= fmt.initials(s.name) %></span><%= s.name %></div>
+        <% s.items.forEach(i => { %><div class="cs-line"><span class="q"><%= i.quantity %>×</span><span><%= i.product_name %><% if (i.notes) { %><small class="cs-note">“<%= i.notes %>”</small><% } else { %><a class="cs-note-add" href="/customer/cart#item-<%= i.product_id %>"><%- icon('pencil') %>Add note</a><% } %></span><span class="price"><%= fmt.money(i.line_total) %></span></div><% }) %>
+      <% }) %>
+    </div>
+    <div class="cs-foot">
+      <div class="rcpt-line"><span>Items</span><strong class="tnum"><%= fmt.money(sub) %> EGP</strong></div>
+      <div class="rcpt-line fee"><span><%= shops.length %> shop<%= shops.length > 1 ? 's' : '' %>, so <%= shops.length %> delivery fee<%= shops.length > 1 ? 's' : '' %></span><span>at checkout</span></div>
+      <a class="btn btn-primary btn-lg btn-block" href="/customer/cart">Review &amp; check out</a>
+    </div>
+  <% } %>
+</div>

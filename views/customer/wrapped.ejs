@@ -1,0 +1,118 @@
+<% const money = (n) => fmt.money(n); %>
+<div class="wr" data-wrapped
+  data-share='<%- JSON.stringify({ year: w.year, name: w.name, orders: w.orders, items: w.items, fav: w.fav ? w.fav.name : null, dish: w.topDish ? w.topDish.name : null, persona: w.persona ? w.persona.name : null, hour: w.hour, saved: Math.round(w.saved), tried: w.shopsTried, fastest: w.fastest }).replace(/'/g, "&#39;") %>'>
+  <div class="wr-bars" aria-hidden="true"></div>
+  <div class="wr-top">
+    <span class="wr-brand"><%- include('../partials/logo') %>Doorly Wrapped <%= w.year %></span>
+    <div class="wr-top-btns">
+      <button class="wr-ic" type="button" data-wr-pause aria-label="Pause"><span class="p-on"><%- icon('pause') %></span><span class="p-off"><%- icon('play') %></span></button>
+      <a class="wr-ic" href="/customer" aria-label="Close Wrapped"><%- icon('x') %></a>
+    </div>
+  </div>
+
+  <div class="wr-stage" aria-live="polite">
+  <% if (!w.orders) { %>
+    <section class="wr-slide s-sunset">
+      <div class="wr-art"><%- include('../partials/scooter', { uid: 'wr0' }) %></div>
+      <h1 class="wr-in">Your <%= w.year %> Wrapped unlocks after your first order.</h1>
+      <p class="wr-in">Order from a shop on your street and come back. We’ll turn your year into a story.</p>
+      <a class="btn btn-lg wr-cta wr-in" href="/customer/browse">Explore your street</a>
+    </section>
+  <% } else { %>
+
+    <!-- 1. intro -->
+    <section class="wr-slide s-sunset">
+      <div class="wr-arches" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p class="wr-kicker wr-in">Hey <%= w.name %></p>
+      <h1 class="wr-huge wr-in">Your <%= w.year %><br>on Doorly</h1>
+      <p class="wr-in">A year of doorbells, told by your own orders. Tap to continue.</p>
+      <div class="wr-art wr-ride"><%- include('../partials/scooter', { uid: 'wr1' }) %></div>
+    </section>
+
+    <!-- 2. orders -->
+    <section class="wr-slide s-night">
+      <p class="wr-kicker wr-in">This year you ordered</p>
+      <div class="wr-num wr-in"><span data-count="<%= w.orders %>">0</span></div>
+      <h2 class="wr-in">time<%= w.orders === 1 ? '' : 's' %></h2>
+      <div class="wr-pair wr-in">
+        <div><strong data-count="<%= w.items %>">0</strong><span>items at your door</span></div>
+        <div><strong data-count="<%= w.months %>">0</strong><span>month<%= w.months === 1 ? '' : 's' %> with an order</span></div>
+      </div>
+      <p class="wr-foot wr-in">Your first order of <%= w.year %> was on <%= fmt.fmtDate(w.first) %>.</p>
+    </section>
+
+    <!-- 3. favourite shop -->
+    <% if (w.fav) { %>
+    <section class="wr-slide s-blush">
+      <p class="wr-kicker wr-in">Your neighbourhood favourite</p>
+      <span class="wr-arch wr-in"><%= fmt.initials(w.fav.name) %></span>
+      <h1 class="wr-in"><%= w.fav.name %></h1>
+      <p class="wr-in"><strong><%= w.fav.orders %></strong> order<%= w.fav.orders === 1 ? '' : 's' %> and <strong><%= money(w.fav.spent) %> EGP</strong> spent there. They definitely know your address by now.</p>
+    </section>
+    <% } %>
+
+    <!-- 4. dish of the year -->
+    <% if (w.topDish) { %>
+    <section class="wr-slide s-peach">
+      <p class="wr-kicker wr-in">Your dish of the year</p>
+      <div class="wr-plate wr-in" aria-hidden="true"><span><%- icon('utensils') %></span></div>
+      <h1 class="wr-in"><%= w.topDish.name %></h1>
+      <p class="wr-in">Ordered <strong data-count="<%= w.topDish.qty %>">0</strong> times, from <%= w.topDish.shop %>.</p>
+    </section>
+    <% } %>
+
+    <!-- 5. persona -->
+    <% if (w.persona) { %>
+    <section class="wr-slide s-night">
+      <p class="wr-kicker wr-in">Your ordering personality</p>
+      <div class="wr-clock wr-in" style="--h:<%= (parseInt(w.hour, 10) % 12) * 30 + (w.hour.includes('PM') ? 0 : 0) %>deg" aria-hidden="true"><i></i><b></b><span><%- icon(w.persona.icon) %></span></div>
+      <h1 class="wr-in"><%= w.persona.name %></h1>
+      <p class="wr-in"><%= w.persona.line %> Most of your orders came around <strong><%= w.hour %></strong><%= w.day ? ', usually on ' + w.day + 's' : '' %>.</p>
+    </section>
+    <% } %>
+
+    <!-- 6. speed -->
+    <% if (w.fastest) { %>
+    <section class="wr-slide s-sunset">
+      <p class="wr-kicker wr-in">Your fastest delivery</p>
+      <div class="wr-num wr-in"><span data-count="<%= w.fastest %>">0</span><small>min</small></div>
+      <p class="wr-in">From the shop to your door. On average your rides took <strong><%= w.avgTrip %> minutes</strong>.</p>
+      <div class="wr-road wr-in" aria-hidden="true"><div class="wr-zoom"><%- include('../partials/scooter', { uid: 'wr6' }) %></div></div>
+    </section>
+    <% } %>
+
+    <!-- 7. discovery and savings -->
+    <section class="wr-slide s-blush">
+      <p class="wr-kicker wr-in">Exploring <%= w.zone %></p>
+      <div class="wr-num wr-in"><span data-count="<%= w.shopsTried %>">0</span><small>of <%= w.shopsTotal %></small></div>
+      <h2 class="wr-in">shops on your street tried</h2>
+      <div class="wr-stamps wr-in" aria-hidden="true"><% for (let i = 0; i < Math.min(w.shopsTotal, 8); i++) { %><span class="<%= i < w.shopsTried ? 'got' : '' %>"></span><% } %></div>
+      <p class="wr-in"><% if (w.saved > 0) { %>And you saved <strong><%= money(w.saved) %> EGP</strong> with vouchers along the way.<% } else { %><%= w.shopsTotal > w.shopsTried ? (w.shopsTotal - w.shopsTried) + ' more doors are waiting for you in ' + (w.year + 1) + '.' : 'You’ve knocked on every door. Legend.' %><% } %></p>
+    </section>
+
+    <!-- 8. summary card -->
+    <section class="wr-slide s-card" data-last>
+      <div class="wr-summary wr-in">
+        <div class="ws-head"><%- include('../partials/logo') %><div><small>Doorly Wrapped</small><strong><%= w.name %>’s <%= w.year %></strong></div></div>
+        <div class="ws-grid">
+          <div><small>Orders</small><strong><%= w.orders %></strong></div>
+          <div><small>Items</small><strong><%= w.items %></strong></div>
+          <div class="wide"><small>Favourite shop</small><strong><%= w.fav ? w.fav.name : '–' %></strong></div>
+          <div class="wide"><small>Dish of the year</small><strong><%= w.topDish ? w.topDish.name : '–' %></strong></div>
+          <div class="wide"><small>Personality</small><strong><%= w.persona ? w.persona.name : '–' %></strong></div>
+          <div><small>Fastest</small><strong><%= w.fastest ? w.fastest + ' min' : '–' %></strong></div>
+          <div><small>Shops tried</small><strong><%= w.shopsTried %></strong></div>
+        </div>
+        <p class="ws-foot">Your neighbourhood, delivered.</p>
+      </div>
+      <div class="wr-actions wr-in">
+        <button class="btn btn-rose btn-lg" type="button" data-wr-save><%- icon('download') %>Save my card</button>
+        <button class="btn btn-lg wr-ghost" type="button" data-wr-restart><%- icon('rotate-ccw') %>Watch again</button>
+        <a class="btn btn-lg wr-ghost" href="/customer"><%- icon('house') %>Back to Doorly</a>
+      </div>
+    </section>
+  <% } %>
+  </div>
+  <button class="wr-nav wr-prev" type="button" data-wr-prev aria-label="Previous"></button>
+  <button class="wr-nav wr-next" type="button" data-wr-next aria-label="Next"></button>
+</div>

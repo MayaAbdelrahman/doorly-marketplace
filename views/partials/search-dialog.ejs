@@ -1,0 +1,20 @@
+<dialog class="search-dlg" id="search-dlg" aria-label="Search">
+  <div class="sd-card">
+    <form class="sd-input" method="get" action="/customer/browse" role="search">
+      <%- icon('search') %>
+      <input name="q" type="search" placeholder="Koshary, Panadol, croissant, a shop name…" autocomplete="off" maxlength="100" id="sd-q" aria-label="Search shops" aria-controls="sd-results">
+      <button class="icon-btn" type="button" data-close-dialog aria-label="Close search"><%- icon('x') %></button>
+    </form>
+    <div class="sd-body" id="sd-results" aria-live="polite">
+      <div data-sd-idle>
+        <div data-sd-recent hidden><div class="sd-label">Recent</div><div data-sd-recent-list></div></div>
+        <div class="sd-label">Shop by need</div>
+        <div class="chips" style="padding:4px 12px 8px"><% [["sick-day","thermometer","Sick day kit"],["late-night","moon-star","Late night"],["under-50","coins","Under 50 EGP"],["deals","badge-percent","Deals"],["express","zap","Express"]].forEach(m => { %><a class="chip" href="/customer/browse?mission=<%= m[0] %>"><%- icon(m[1]) %><%= m[2] %></a><% }) %></div>
+        <div class="sd-label">Browse by category</div>
+        <div class="chips" style="padding:4px 12px 12px"><% (typeof categories !== "undefined" ? categories : []).forEach(c => { %><a class="chip" href="/customer/browse?category=<%= encodeURIComponent(c.category) %>"><%- icon(catIcon(c.category)) %><%= c.category %></a><% }) %></div>
+      </div>
+      <div data-sd-out></div>
+    </div>
+    <div class="sd-foot"><span>↑ ↓ to move</span><span>Enter to open</span><span>Esc to close</span></div>
+  </div>
+</dialog>

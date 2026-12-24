@@ -1,0 +1,23 @@
+<% if (flash && flash.length) { %>
+  <div class="flash-stack">
+  <% flash.forEach(f => { %>
+    <% if (f.type === 'success') { %>
+      <div class="alert alert-success" data-toast role="status">
+        <%- icon('circle-check') %>
+        <div><p><%= f.text %></p></div>
+        <button class="alert-x" type="button" data-dismiss aria-label="Dismiss"><%- icon('x') %></button>
+      </div>
+    <% } else { %>
+      <div class="alert alert-<%= f.type === 'error' ? 'error' : 'info' %>" role="<%= f.type === 'error' ? 'alert' : 'status' %>">
+        <%- icon(f.type === 'error' ? 'circle-x' : 'info') %>
+        <div>
+          <p><%= f.text %></p>
+          <% if (f.list) { %><ul><% f.list.forEach(e => { %><li><%= e %></li><% }) %></ul><% } %>
+          <% if (f.fix) { %><a class="alert-fix" href="<%= f.fix.href %>"><%= f.fix.label %></a><% } %>
+        </div>
+        <button class="alert-x" type="button" data-dismiss aria-label="Dismiss"><%- icon('x') %></button>
+      </div>
+    <% } %>
+  <% }) %>
+  </div>
+<% } %>

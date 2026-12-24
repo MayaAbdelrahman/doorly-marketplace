@@ -1,0 +1,16 @@
+<div class="page-head"><div><h1>Your shop</h1><p>Signed in as @<%= user.username %>.</p></div></div>
+<%- include('status-card', { showEdit: true }) %>
+<% if (biz) { %>
+  <div class="ticker t4">
+    <div class="tick"><span class="tick-label"><%- icon('banknote') %>Sales, last 30 days</span><span class="tick-value"><%= fmt.money(revenue30) %></span><span class="tick-note">EGP from <%= units30 %> items</span></div>
+    <div class="tick"><span class="tick-label"><%- icon('star') %>Rating</span><span class="tick-value"><%= feedback && feedback.avg_rating !== null ? Number(feedback.avg_rating).toFixed(1) : '–' %></span><span class="tick-note"><%= feedback ? feedback.number_of_feedbacks : 0 %> reviews</span></div>
+    <div class="tick"><span class="tick-label"><%- icon('package') %>Products live</span><span class="tick-value"><%= liveCount %><small>/ <%= productCount %></small></span><span class="tick-note"><%= productCount - liveCount %> hidden</span></div>
+    <div class="tick"><span class="tick-label"><%- icon('tag') %>On discount</span><span class="tick-value"><%= discounted %></span></div>
+  </div>
+  <div class="quick mt">
+    <a href="/partner/products"><%- icon('package-plus') %><strong>Manage products</strong><span>Add, edit, hide or discount</span></a>
+    <a href="/partner/performance"><%- icon('chart-line') %><strong>Performance</strong><span>Revenue and reviews</span></a>
+    <a href="/partner/business"><%- icon('clock') %><strong>Hours and phones</strong><span><%= fmt.fmtTime(biz.opening_hour) %>–<%= fmt.fmtTime(biz.closing_hour) %></span></a>
+    <a href="/account/password"><%- icon('key-round') %><strong>Password</strong><span>Change it</span></a>
+  </div>
+<% } %>

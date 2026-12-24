@@ -1,0 +1,67 @@
+<div class="page-head">
+  <div><h1>Zone comparison</h1><p class="question">Which zone is strongest, and which needs help?</p></div>
+</div>
+<div class="panel panel-pad" style="margin-bottom:18px"><%- include('../partials/range', { action: '/admin/insights/zones', r }) %></div>
+
+<% if (strongest && weakest) { %>
+<div class="duo">
+  <div class="duo-card best">
+    <span class="duo-label"><%- icon('trophy') %>Strongest zone</span>
+    <h2><%= strongest.zone_name %></h2>
+    <p><%= strongest.orders %> orders, <%= fmt.money(strongest.commission) %> EGP commission, <%= strongest.businesses %> active businesses<%= strongest.speed !== null ? ', ' + fmt.num(strongest.speed, 0) + ' min average delivery' : '' %>.</p>
+  </div>
+  <div class="duo-card help">
+    <span class="duo-label"><%- icon('life-buoy') %>Needs help</span>
+    <h2><%= weakest.zone_name %></h2>
+    <p>
+      <% const w = []; if (weakest.ranks.orders === rows.length) w.push('fewest orders'); if (weakest.ranks.businesses === rows.length) w.push('fewest businesses'); if (weakest.ranks.speed === rows.length) w.push(weakest.speed === null ? 'no completed deliveries' : 'slowest deliveries'); if (weakest.ranks.commission === rows.length) w.push('lowest commission'); %>
+      <%= w.length ? 'Last on ' + w.join(', ') + '.' : 'Lowest combined rank across the four measures.' %>
+      <%= weakest.orders %> orders, <%= weakest.businesses %> businesses.
+    </p>
+  </div>
+</div>
+<% } %>
+
+<div class="grid g2">
+  <% const charts = [
+       { id: 'c-orders', key: 'orders', title: 'Orders', note: 'in the chosen dates', color: '#D6265F' },
+       { id: 'c-comm', key: 'commission', title: 'Platform commission (EGP)', note: '10% of items, in the chosen dates', color: '#FF7A3D' },
+       { id: 'c-biz', key: 'businesses', title: 'Active businesses', note: 'today', color: '#FF7A3D' },
+       { id: 'c-speed', key: 'speed', title: 'Average delivery time (min)', note: 'pickup to door, all time; lower is better', color: '#D6265F' },
+     ];
+     const labels = rows.map(r => r.zone_name); %>
+  <% charts.forEach(c => { %>
+    <div class="panel panel-pad">
+      <div class="row between"><h3><%= c.title %></h3><span class="hint"><%= c.note %></span></div>
+      <div class="chart-box short mt-s">
+        <%- include('../partials/chart', { id: c.id, label: c.title + ' by zone', cfg: {
+          type: 'bar',
+          data: { labels, datasets: [{ data: rows.map(r => r[c.key] === null ? 0 : Number(r[c.key])), backgroundColor: c.color, borderRadius: 6, maxBarThickness: 46 }] },
+          options: { scales: { y: { beginAtZero: true, grid: { color: '#F1ECE8' }, ticks: { precision: c.key === 'businesses' || c.key === 'orders' ? 0 : undefined } }, x: { grid: { display: false } } } }
+        } }) %>
+      </div>
+    </div>
+  <% }) %>
+</div>
+
+<div class="panel mt">
+  <div class="panel-head"><div><h2>All zones, ranked</h2><p>Each measure is ranked 1 to <%= rows.length %>; the zone with the lowest total is strongest.</p></div></div>
+  <div class="table-wrap">
+    <table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>">
+      <thead><tr><th>Zone</th><th class="num">Businesses</th><th class="num">Orders</th><th class="num">Avg order</th><th class="num">Avg delivery</th><th class="num">Commission</th><th class="num">Total rank</th></tr></thead>
+      <tbody>
+      <% rows.forEach(z => { %>
+        <tr>
+          <td><strong><%= z.zone_name %></strong><span class="sub">Fee <%= fmt.money(z.fee) %> EGP</span></td>
+          <td class="num"><%= z.businesses %><span class="rank <%= z.ranks.businesses === 1 ? 'r1' : '' %>"><%= z.ranks.businesses %></span></td>
+          <td class="num"><%= z.orders %><span class="rank <%= z.ranks.orders === 1 ? 'r1' : '' %>"><%= z.ranks.orders %></span></td>
+          <td class="num"><%= z.avgOrder === null || z.avgOrder === undefined ? '–' : fmt.money(z.avgOrder) %></td>
+          <td class="num"><%= z.speed === null ? '–' : fmt.num(z.speed, 0) + ' min' %><span class="rank <%= z.ranks.speed === 1 ? 'r1' : '' %>"><%= z.ranks.speed %></span></td>
+          <td class="num"><%= fmt.money(z.commission) %><span class="rank <%= z.ranks.commission === 1 ? 'r1' : '' %>"><%= z.ranks.commission %></span></td>
+          <td class="num"><strong><%= z.score %></strong></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

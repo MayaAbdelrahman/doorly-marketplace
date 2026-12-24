@@ -1,0 +1,73 @@
+<section class="profile-hero">
+  <span class="avatar"><%= fmt.initials(profile.customer_name) %></span>
+  <div><h1 style="font-size:26px"><%= profile.customer_name %></h1><p class="muted">@<%= user.username %> · <%= delivered %> delivered order<%= delivered === 1 ? '' : 's' %></p>
+    <div class="row mt-s"><a class="btn btn-ghost btn-sm" href="/customer/updates"><%- icon('bell') %>Updates</a><button class="btn btn-ghost btn-sm theme-btn" type="button" data-theme-toggle><span class="i-sun"><%- icon('moon') %></span><span class="i-moon"><%- icon('sun') %></span>Light / dark mode</button><button class="btn btn-ghost btn-sm" type="button" data-festive-toggle><%- icon('tree-pine') %>Christmas theme</button><a class="btn btn-ghost btn-sm" href="/customer/favorites"><%- icon('heart') %>Favorites</a><a class="btn btn-ghost btn-sm" href="/customer/rewards"><%- icon('stamp') %>Passport</a><a class="btn btn-ghost btn-sm" href="/account/password"><%- icon('key-round') %>Password</a></div></div>
+  <div class="wallet-card"><small>Wallet</small><strong><%= fmt.money(profile.wallet_balance) %> EGP</strong><small style="margin-top:4px">Refunds land here</small></div>
+</section>
+
+<div class="grid g2">
+  <div class="stack" id="addresses">
+    <div class="panel">
+      <div class="panel-head"><div><h2>Addresses</h2><p>Exactly one is active. It decides which shops you see.</p></div></div>
+      <% if (!addresses.length) { %><div class="empty"><div class="empty-mark"><%- icon('map-pin-plus') %></div><p>No addresses yet. Add one below to start ordering.</p></div><% } %>
+      <% addresses.forEach(a => { %>
+        <div class="addr-card <%= a.is_active ? 'active' : '' %>">
+          <span class="pin"><%- icon(a.is_active ? 'map-pinned' : 'map-pin') %></span>
+          <div style="min-width:0"><strong><%= a.description %></strong><span class="muted" style="display:block;font-size:13px"><%= a.zone_name %><%= a.is_active ? ' · active' : '' %></span></div>
+          <div class="row" style="gap:6px">
+            <% if (!a.is_active) { %><form method="post" action="/customer/addresses/activate"><input type="hidden" name="address_id" value="<%= a.address_id %>"><button class="btn btn-soft btn-sm" type="submit">Use this</button></form><% } %>
+            <button class="icon-btn" type="button" aria-label="Edit <%= a.description %>" data-open-dialog="addr-dlg" data-fill='<%= JSON.stringify({ _action: "/customer/addresses/" + a.address_id + "/update", description: a.description, zone_id: a.zone_id }) %>'><%- icon('pencil') %></button>
+            <form method="post" action="/customer/addresses/<%= a.address_id %>/delete"
+                  data-confirm="“<%= a.description %>” will be removed.<%= a.is_active ? ' Another address becomes active.' : '' %> Addresses used by a bag or an order can’t be deleted." data-confirm-title="Delete this address?" data-confirm-ok="Delete address">
+              <button class="icon-btn" type="submit" aria-label="Delete <%= a.description %>"><%- icon('trash-2') %></button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+    <div class="panel panel-pad">
+      <h2 style="font-size:16px">Add an address</h2>
+      <form class="form mt-s" method="post" action="/customer/addresses" data-validate>
+        <div class="field"><label for="a-desc">Address</label><input class="input" id="a-desc" name="description" required data-label="Address" maxlength="150" placeholder="12 Road 9, Apt 4" value="<%= old.description || '' %>"></div>
+        <div class="field"><label for="a-zone">Zone</label><select class="input" id="a-zone" name="zone_id" required data-label="Zone"><option value="">Choose a zone…</option><% zones.forEach(z => { %><option value="<%= z.zone_id %>"><%= z.zone_name %> (<%= fmt.money(z.delivery_fee) %> EGP delivery)</option><% }) %></select></div>
+        <p class="hint"><%- icon('info') %>The new address becomes your active address.</p>
+        <div><button class="btn btn-primary" type="submit"><%- icon('plus') %>Save address</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="stack" id="cards">
+    <div class="panel">
+      <div class="panel-head"><div><h2>Cards</h2><p>Only the last 4 digits are ever shown</p></div></div>
+      <% if (!cards.length) { %><div class="empty"><div class="empty-mark"><%- icon('credit-card') %></div><p>No cards saved. You can still pay by cash or wallet.</p></div><% } %>
+      <% cards.forEach(c => { const exp = fmt.dateInput(c.expiration_date) < today; %>
+        <div class="card-card">
+          <span class="plastic" aria-hidden="true"></span>
+          <div><span class="card-digits">•••• <%= c.last_four_digits %></span><span class="muted" style="display:block;font-size:13px"><%= c.card_holder_name %></span></div>
+          <span class="<%= exp ? 'pill st-cancelled' : 'muted' %>" style="font-size:13px"><%= exp ? 'Expired' : 'Expires ' + fmt.fmtDate(c.expiration_date) %></span>
+        </div>
+      <% }) %>
+    </div>
+    <div class="panel panel-pad">
+      <h2 style="font-size:16px">Save a card</h2>
+      <form class="form mt-s" method="post" action="/customer/cards" data-validate autocomplete="off">
+        <div class="field"><label for="c-no">Card number</label><input class="input" id="c-no" name="card_no" inputmode="numeric" data-kind="card" required data-label="Card number" placeholder="1234 5678 9012 3456" autocomplete="cc-number"><span class="counter">0/16</span></div>
+        <div class="form-grid">
+          <div class="field"><label for="c-name">Name on card</label><input class="input" id="c-name" name="card_holder_name" required data-label="Name on card" maxlength="100" autocomplete="cc-name" value="<%= old.card_holder_name || '' %>"></div>
+          <div class="field"><label for="c-exp">Expires</label><input class="input" id="c-exp" name="expiration_date" type="month" required data-label="Expiry" min="<%= today.slice(0, 7) %>" data-min-msg="This card has expired." autocomplete="cc-exp"></div>
+        </div>
+        <div><button class="btn btn-primary" type="submit"><%- icon('credit-card') %>Save card</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<dialog class="modal" id="addr-dlg" aria-labelledby="ad-title">
+  <form class="modal-card form" method="post" action="" data-validate>
+    <div class="row between"><h2 id="ad-title">Edit address</h2><button class="icon-btn" type="button" data-close-dialog aria-label="Close"><%- icon('x') %></button></div>
+    <div class="field"><label for="e-desc">Address</label><input class="input" id="e-desc" name="description" required data-label="Address" maxlength="150"></div>
+    <div class="field"><label for="e-zone">Zone</label><select class="input" id="e-zone" name="zone_id" required data-label="Zone"><% zones.forEach(z => { %><option value="<%= z.zone_id %>"><%= z.zone_name %></option><% }) %></select></div>
+    <p class="hint">Addresses with an order on the way can’t be changed until it’s delivered.</p>
+    <div class="modal-actions"><button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button><button class="btn btn-primary" type="submit">Save changes</button></div>
+  </form>
+</dialog>

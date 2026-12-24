@@ -1,0 +1,68 @@
+<div class="page-head">
+  <div><h1>Daily revenue</h1><p class="question">Where did the money of this day come from, and how much did the platform earn?</p></div>
+</div>
+<div class="panel panel-pad" style="margin-bottom:18px">
+  <form class="row" method="get" action="/admin/insights/revenue" style="align-items:flex-end">
+    <div class="field"><label for="date">Day</label><input class="input" type="date" id="date" name="date" value="<%= date %>" max="<%= fmt.isoDate() %>" data-autosubmit></div>
+    <button class="btn btn-dark" type="submit">Show</button>
+    <div class="chips"><a class="chip <%= date === fmt.isoDate() ? 'active' : '' %>" href="/admin/insights/revenue">Today</a><a class="chip <%= date === fmt.daysAgo(1) ? 'active' : '' %>" href="/admin/insights/revenue?date=<%= fmt.daysAgo(1) %>">Yesterday</a></div>
+  </form>
+</div>
+
+<% if (!rows.length) { %>
+  <div class="panel"><div class="empty"><div class="empty-mark"><%- icon('calendar-x') %></div><h2>No sales on <%= fmt.fmtDate(date) %></h2><p>No orders were placed that day, or all of them were cancelled. Pick another day.</p></div></div>
+<% } else { %>
+  <div class="verdict ok" style="background:var(--surface);border-color:var(--line)">
+    <div class="verdict-mark" style="background:var(--pistachio);color:var(--ink)"><%- icon('banknote') %></div>
+    <div>
+      <h2>The platform earned <%= fmt.money(totals.commission) %> EGP on <%= fmt.fmtDate(date) %></h2>
+      <p>That’s 10% of <%= fmt.money(totals.gross) %> EGP in item sales across <%= totals.suborders %> deliveries. <% if (byZone[0]) { %><%= byZone[0].zone %> brought in the most.<% } %></p>
+    </div>
+  </div>
+  <div class="ticker t4">
+    <div class="tick"><span class="tick-label">Item sales</span><span class="tick-value"><%= fmt.money(totals.gross) %></span><span class="tick-note">EGP, before fees</span></div>
+    <div class="tick"><span class="tick-label">Delivery fees</span><span class="tick-value"><%= fmt.money(totals.fees) %></span><span class="tick-note">EGP, 80% goes to riders</span></div>
+    <div class="tick good"><span class="tick-label">Platform commission</span><span class="tick-value"><%= fmt.money(totals.commission) %></span><span class="tick-note">EGP</span></div>
+    <div class="tick"><span class="tick-label">Deliveries</span><span class="tick-value"><%= totals.suborders %></span><span class="tick-note">not cancelled</span></div>
+  </div>
+
+  <div class="grid g-side mt">
+    <div class="panel panel-pad">
+      <div class="row between"><h3>Item sales by zone</h3><div class="legend"><span><i style="background:#D6265F"></i>Restaurants</span><span><i style="background:#FF7A3D"></i>Pharmacies</span></div></div>
+      <div class="chart-box mt-s">
+        <%- include('../partials/chart', { id: 'rev-zone', label: 'Item sales by zone, restaurants and pharmacies', cfg: {
+          type: 'bar',
+          data: { labels: byZone.map(z => z.zone), datasets: [
+            { label: 'Restaurants', data: byZone.map(z => z.restaurant), backgroundColor: '#D6265F', borderRadius: 4, maxBarThickness: 54 },
+            { label: 'Pharmacies', data: byZone.map(z => z.pharmacy), backgroundColor: '#FF7A3D', borderRadius: 4, maxBarThickness: 54 } ] },
+          options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } } }
+        } }) %>
+      </div>
+    </div>
+    <div class="panel panel-pad">
+      <h3>Restaurants or pharmacies?</h3>
+      <div class="chart-box short mt-s">
+        <%- include('../partials/chart', { id: 'rev-type', label: 'Share of item sales by business type', cfg: {
+          type: 'doughnut',
+          data: { labels: byType.map(t => t.type), datasets: [{ data: byType.map(t => t.gross), backgroundColor: ['#D6265F', '#FF7A3D'], borderWidth: 0 }] },
+          options: { cutout: '68%', plugins: { legend: { display: true, position: 'bottom' } } }
+        } }) %>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel mt">
+    <div class="panel-head"><h2>Breakdown</h2></div>
+    <div class="table-wrap">
+      <table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>">
+        <thead><tr><th>Zone</th><th>Type</th><th class="num">Deliveries</th><th class="num">Item sales</th><th class="num">Delivery fees</th><th class="num">Commission</th></tr></thead>
+        <tbody>
+        <% rows.forEach(r => { %>
+          <tr><td><strong><%= r.zone_name %></strong></td><td><%= r.business_type %></td><td class="num"><%= r.number_of_suborders %></td><td class="num"><%= fmt.money(r.gross_sales) %></td><td class="num"><%= fmt.money(r.delivery_fees) %></td><td class="num"><strong><%= fmt.money(r.platform_commission) %></strong></td></tr>
+        <% }) %>
+          <tr><td><strong>Total</strong></td><td></td><td class="num"><strong><%= totals.suborders %></strong></td><td class="num"><strong><%= fmt.money(totals.gross) %></strong></td><td class="num"><strong><%= fmt.money(totals.fees) %></strong></td><td class="num"><strong><%= fmt.money(totals.commission) %></strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% } %>

@@ -1,0 +1,71 @@
+<div class="page-head"><div><h1>Rewards</h1><p>Your level, your neighbourhood passport, your story so far, and the vouchers waiting for checkout.</p></div></div>
+
+<% if (typeof wrappedReady !== 'undefined' && wrappedReady) { %>
+<a class="wr-banner" style="margin:0 0 20px" href="/customer/wrapped">
+  <span class="wb-ic"><%- icon('sparkles') %></span>
+  <div><strong>Your <%= wrappedYear %> on Doorly is ready</strong><span>Your favourite shop, dish of the year and ordering personality, as a story.</span></div>
+  <span class="wb-go"><%- icon('play') %>Play my Wrapped</span>
+</a>
+<% } %>
+<section class="level-card">
+  <span class="level-badge"><%- icon(delivered >= 25 ? 'crown' : delivered >= 10 ? 'medal' : delivered >= 3 ? 'award' : 'sparkles') %></span>
+  <div>
+    <h2><%= level.name %></h2>
+    <p><%= next ? (next.at - delivered) + ' more delivered order' + (next.at - delivered === 1 ? '' : 's') + ' to become ' + next.name + '.' : 'The highest level. Your neighbourhood knows you.' %></p>
+    <div class="level-track"><% levels.forEach(l => { %><span class="<%= delivered >= l.at ? 'on' : '' %>"></span><% }) %></div>
+    <div class="level-names"><% levels.forEach(l => { %><span><%= l.name %></span><% }) %></div>
+  </div>
+  <div style="text-align:right"><div class="serif" style="font-size:44px;color:var(--rose-soft);line-height:1"><%= delivered %></div><small style="color:#B3ABB6">delivered orders</small></div>
+</section>
+
+<% if (profile.active_address) { %>
+<section class="passport">
+  <div class="passport-head">
+    <div><span class="muted" style="font-weight:600">Neighbourhood passport · <%= profile.active_zone %></span><div class="passport-count mt-s"><%= got %><small> / <%= total %> stamps</small></div>
+      <p class="muted mt-s"><%= got === 0 ? 'Your first delivery earns your first stamp.' : got === total ? 'You’ve tried every shop in ' + profile.active_zone + '. True local.' : (total - got) + ' shop' + (total - got === 1 ? '' : 's') + ' on your street still to discover.' %></p></div>
+    <% const nxt = stamps.find(s => !s.got && s.is_open_now); if (nxt) { %><a class="btn btn-rose" href="/customer/business/<%= nxt.business_id %>"><%- icon('compass') %>Next stamp: <%= nxt.business_name %></a><% } %>
+  </div>
+  <div class="pp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="<%= total %>" aria-valuenow="<%= got %>"><span style="width:<%= total ? Math.round(got / total * 100) : 0 %>%"></span></div>
+  <div class="stamps">
+    <% stamps.forEach(s => { %>
+      <a class="stamp <%= s.got ? 'got' : 'todo' %>" href="/customer/business/<%= s.business_id %>">
+        <span class="stamp-seal"><%= fmt.initials(s.business_name) %></span>
+        <strong><%= s.business_name %></strong>
+        <small><%= s.got ? s.count + ' deliver' + (s.count === 1 ? 'y' : 'ies') + ' · ' + fmt.fmtDate(s.last) : s.is_open_now ? 'Open now · try it' : 'Not tried yet' %></small>
+      </a>
+    <% }) %>
+  </div>
+  <% if (elsewhere.length) { %><p class="hint mt"><%- icon('map') %>Also tried outside <%= profile.active_zone %>: <%= elsewhere.map(e => e.business_name).join(', ') %>.</p><% } %>
+</section>
+<% } %>
+
+<div class="sec-head sec"><div><h2>Your Doorly story</h2><p>Built from your own orders.</p></div></div>
+<% if (story.orders) { %>
+<section class="story">
+  <div class="feature"><small>Your neighbourhood favourite</small><strong><%= story.favShop ? story.favShop.business_name : '–' %></strong><span><%= story.favShop ? story.favShop.count + (story.favShop.count === 1 ? ' delivery so far' : ' deliveries so far') : 'Order more to find out' %></span></div>
+  <div><small>Orders</small><strong><%= story.orders %></strong><span>since <%= story.since ? fmt.fmtDate(story.since) : '–' %></span></div>
+  <div><small>Items brought to your door</small><strong><%= story.items %></strong><span>across <%= story.shops %> shop<%= story.shops === 1 ? '' : 's' %></span></div>
+  <div><small>Your go-to</small><strong style="font-size:24px"><%= story.topItem ? story.topItem.product_name : '–' %></strong><span><%= story.topItem ? story.topItem.total_quantity + ' ordered' : '' %></span></div>
+  <div><small>Favourite category</small><strong style="font-size:24px"><%= story.topCat ? story.topCat[0] : '–' %></strong><span><%= story.topCat ? story.topCat[1] + ' items' : '' %></span></div>
+  <div><small>Average ride to you</small><strong><%= story.avgTrip !== null ? story.avgTrip + ' min' : '–' %></strong><span><%= story.fastest !== null ? 'fastest: ' + story.fastest + ' min' : 'from pickup to door' %></span></div>
+  <div><small>Saved with vouchers</small><strong><%= fmt.money(story.saved) %></strong><span>EGP</span></div>
+</section>
+<% } else { %>
+  <div class="card"><div class="empty"><div class="empty-mark"><%- icon('book-heart') %></div><h2>Your story starts with one order</h2><p>Your favourite shop, your go-to item and your fastest delivery will show up here.</p><a class="btn btn-rose" href="/customer/browse">Explore your street</a></div></div>
+<% } %>
+
+<div class="sec-head sec" id="vouchers"><div><h2>Your vouchers</h2><p>Issued by Doorly. At checkout we apply the one that saves you most.</p></div></div>
+<% if (vouchers.length) { %>
+  <div class="vouchers">
+    <% vouchers.forEach((v, i) => { const days = Math.ceil((new Date(v.expiry_date) - new Date()) / 864e5); %>
+      <div class="ticket <%= i % 2 ? 'lav' : '' %>">
+        <div><div class="ticket-code"><%= v.promo_code %></div><small><%= days <= 3 ? 'Ends in ' + Math.max(days, 0) + ' day' + (days === 1 ? '' : 's') : 'Until ' + fmt.fmtDate(v.expiry_date) %> · off your items</small></div>
+        <div class="ticket-value"><%= v.is_percentage ? fmt.num(v.amount, 0) + '%' : fmt.money(v.amount) %><% if (!v.is_percentage) { %><small style="display:block;font-family:var(--text);font-size:12px;text-align:right">EGP</small><% } %></div>
+      </div>
+    <% }) %>
+  </div>
+  <p class="hint mt" style="display:flex"><%- icon('info') %>One voucher per order. It applies to items only and never goes above your items’ total.</p>
+<% } else { %>
+  <div class="card"><div class="empty" style="padding:30px"><div class="empty-mark"><%- icon('ticket-percent') %></div><p>No vouchers right now. When Doorly sends you one, it appears here and is applied automatically at checkout.</p></div></div>
+<% } %>
+<p class="hint mt" style="display:flex"><%- icon('info') %>Levels and stamps are recognition for supporting local shops. They don’t change prices.</p>

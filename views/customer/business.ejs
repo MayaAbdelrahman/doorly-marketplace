@@ -1,0 +1,180 @@
+<% const fav = favs.bizIds.has(biz.business_id); const cats = Object.keys(groups);
+   const myItems = thisShopItems; const mySub = myItems.reduce((s, i) => s + Number(i.line_total), 0);
+   const nReviews = overview ? overview.number_of_feedbacks : 0;
+   const item = (p) => ({ id: p.product_id, name: p.product_name, desc: p.description || '', cat: p.category, price: Number(p.price), final: Number(p.final_price), disc: Number(p.discount_amount), have: inCart[p.product_id] || 0, fav: favs.prodIds.has(p.product_id), icon: catIcon(p.category), shop: biz.business_name, kind: biz.business_type, sold: soldBy[p.product_id] || 0, pct: Number(p.price) ? Math.round(Number(p.discount_amount) / Number(p.price) * 100) : 0 });
+   const nowM = new Date().getHours() * 60 + new Date().getMinutes(); %>
+
+<section class="store-top">
+  <div class="store-front <%= biz.business_type || '' %>">
+    <span class="sf-mono"><%= fmt.initials(biz.business_name) %></span>
+    <span class="sf-open flag <%= biz.is_open_now ? 'flag-open' : 'flag-closed' %>"><%- icon(biz.is_open_now ? 'door-open' : 'moon') %><%= biz.is_open_now ? 'Open now' : 'Closed now' %></span>
+  </div>
+  <div class="store-info">
+    <a class="crumbs" href="/customer/browse?view=street"><%- icon('arrow-left') %>Your street</a>
+    <h1><%= biz.business_name %></h1>
+    <% if (biz.description) { %><p><%= biz.description %></p><% } %>
+    <div class="store-facts">
+      <div><small>Arrives</small><strong><%- icon('timer') %><%= sameZone && biz.is_open_now ? '~' + fmt.fmtClock(biz.etaAt) : biz.expected_delivery_time + ' min' %></strong></div>
+      <div><small>Rating</small><strong><%= summary && summary.ratings_count ? '★ ' + Number(summary.avg_rating).toFixed(1) + ' / 5' : '– / 5' %> <span class="muted" style="font-weight:500"><%= nReviews ? '(' + nReviews + ')' : '' %></span></strong></div>
+      <div><small>Delivery</small><strong><%= zoneFee !== null ? fmt.money(zoneFee) + ' EGP' : '–' %></strong></div>
+      <div><small>Prices</small><strong><%= priceRange ? fmt.money(priceRange[0]) + '–' + fmt.money(priceRange[1]) : '–' %></strong></div>
+      <div><small>Hours</small><strong><%= biz.allDay ? 'Open 24 hours' : fmt.fmtTime(biz.opening_hour) + '–' + fmt.fmtTime(biz.closing_hour) %></strong></div>
+    </div>
+    <div class="store-actions">
+      <form method="post" action="/customer/favorite" data-fav>
+        <input type="hidden" name="item_type" value="Business"><input type="hidden" name="item_id" value="<%= biz.business_id %>"><input type="hidden" name="name" value="<%= biz.business_name %>"><input type="hidden" name="on" value="<%= fav ? '1' : '0' %>">
+        <button class="fav-btn <%= fav ? 'on' : '' %>" type="submit" aria-pressed="<%= fav %>" aria-label="<%= fav ? 'Remove from favorites' : 'Save to favorites' %>"><%- icon('heart') %></button>
+      </form>
+      <% if (biz.closesSoon !== null) { %><span class="flag flag-soon"><%- icon('clock-alert') %>Closes in <%= biz.closesSoon %> min</span><% } %>
+      <% if (biz.express) { %><span class="flag flag-express"><%- icon('zap') %>Express</span><% } %>
+      <% if (biz.lateNight) { %><span class="flag flag-hot"><%- icon('moon-star') %>Open late</span><% } %>
+      <% if (deals.length) { %><span class="flag flag-deal"><%- icon('badge-percent') %><%= deals.length %> deal<%= deals.length > 1 ? 's' : '' %></span><% } %>
+    </div>
+  </div>
+</section>
+
+<% if (!sameZone) { %>
+  <div class="alert alert-error" style="margin-bottom:18px"><%- icon('map-pin-off') %><div><p><%= biz.business_name %> is in <%= biz.zone_name %> and doesn’t deliver to your active address in <%= profile.active_zone || 'your zone' %>. Switch to an address in <%= biz.zone_name %> or pick another shop.</p><a class="alert-fix" href="/customer/account#addresses">Change active address</a></div><span></span></div>
+<% } else if (!biz.is_open_now) { %>
+  <div class="alert alert-info" style="margin-bottom:18px"><%- icon('moon') %><div><p>Closed right now<%= biz.opensIn !== null ? ', opens in ' + Math.floor(biz.opensIn / 60) + ' h ' + (biz.opensIn % 60) + ' min' : '' %>. You can fill your bag, but checkout works only while it’s open.</p></div><span></span></div>
+<% } %>
+
+<nav class="store-tabs" aria-label="Shop sections" data-tabs>
+  <a href="#menu" class="active" data-tab="menu"><%- icon('book-open') %>Menu <span><%= Object.values(groups).flat().length %></span></a>
+  <a href="#reviews" data-tab="reviews"><%- icon('messages-square') %>Reviews <span><%= nReviews %></span></a>
+  <a href="#info" data-tab="info"><%- icon('info') %>Info</a>
+</nav>
+
+<!-- ============ menu ============ -->
+<div class="tab-pane" id="menu" data-pane="menu">
+  <div class="store-layout">
+    <nav class="store-cats" aria-label="Menu sections" data-spy>
+      <% if (bestSellers.length) { %><a href="#sec-best">Best sellers<span><%= bestSellers.length %></span></a><% } %>
+      <% if (myHere.length) { %><a href="#sec-usual">Your usuals<span><%= myHere.length %></span></a><% } %>
+      <% cats.forEach((c, i) => { %><a href="#sec-<%= i %>"><%= c %><span><%= groups[c].length %></span></a><% }) %>
+    </nav>
+    <div>
+      <div class="menu-search"><%- icon('search') %><input class="input" type="search" placeholder="Search <%= biz.business_name %>’s menu" data-menu-search aria-label="Search this menu"></div>
+      <% if (!cats.length) { %><div class="card"><div class="empty"><div class="empty-mark"><%- icon('package') %></div><p>Nothing available right now. Check back later.</p></div></div><% } %>
+
+      <% if (bestSellers.length) { %>
+        <section class="menu-sec" id="sec-best" data-menu-block>
+          <h2>Best sellers <small>what the neighbourhood orders here</small></h2>
+          <div class="best-grid">
+            <% bestSellers.forEach((p, i) => { %>
+              <div class="best">
+                <span class="rank-n"><%= i + 1 %></span>
+                <button class="item-open" type="button" data-product='<%= JSON.stringify(item(p)) %>'><h3><%= p.product_name %></h3></button>
+                <small><%= soldBy[p.product_id] %> ordered</small>
+                <div class="b-foot"><span class="price"><%= fmt.money(p.final_price) %></span><% if (sameZone) { %><%- include('../partials/add-form', { pid: p.product_id, pname: p.product_name, small: true }) %><% } %></div>
+              </div>
+            <% }) %>
+          </div>
+        </section>
+      <% } %>
+      <% if (myHere.length) { %>
+        <section class="menu-sec" id="sec-usual" data-menu-block>
+          <h2>Your usuals here <small>from your past orders</small></h2>
+          <div class="items">
+            <% myHere.forEach(u => { %>
+              <div class="item"><div class="item-open"><h3><%= u.product_name %> <span class="times"><%= u.times_ordered %>×</span></h3><p>Last ordered <%= fmt.fmtDate(u.last_ordered) %></p></div>
+                <div class="item-act"><span class="price"><%= fmt.money(u.final_price) %></span><% if (sameZone) { %><%- include('../partials/add-form', { pid: u.product_id, pname: u.product_name, small: true }) %><% } %></div></div>
+            <% }) %>
+          </div>
+        </section>
+      <% } %>
+
+      <% cats.forEach((cat, ci) => { %>
+        <section class="menu-sec" id="sec-<%= ci %>" data-menu-block>
+          <h2><%= cat %> <small><%= groups[cat].length %> item<%= groups[cat].length === 1 ? '' : 's' %></small></h2>
+          <div class="items">
+            <% groups[cat].forEach(p => { const pf = favs.prodIds.has(p.product_id); const disc = Number(p.discount_amount) > 0; const have = inCart[p.product_id] || 0; const d = item(p); %>
+              <div class="item" data-menu-item data-name="<%= (p.product_name + ' ' + (p.description || '')).toLowerCase() %>">
+                <button class="item-open" type="button" data-product='<%= JSON.stringify(d) %>' aria-label="Details for <%= p.product_name %>">
+                  <h3><%= p.product_name %><% if (disc) { %><span class="flag flag-deal">−<%= d.pct %>%</span><% } %><% if (soldBy[p.product_id] >= 20) { %><span class="flag flag-hot"><%- icon('flame') %>Popular</span><% } %><span class="in-cart" data-in-cart="<%= p.product_id %>" <%= have ? '' : 'hidden' %>><%- icon('shopping-bag') %><span><%= have %></span></span></h3>
+                  <% if (p.description) { %><p><%= p.description %></p><% } %>
+                  <div class="item-meta"><span class="price"><% if (disc) { %><s><%= fmt.money(p.price) %></s><% } %><%= fmt.money(p.final_price) %> EGP</span><% if (soldBy[p.product_id]) { %><span class="muted" style="font-size:12.5px"><%= soldBy[p.product_id] %> ordered</span><% } %></div>
+                </button>
+                <div class="item-act">
+                  <form method="post" action="/customer/favorite" data-fav>
+                    <input type="hidden" name="item_type" value="Product"><input type="hidden" name="item_id" value="<%= p.product_id %>"><input type="hidden" name="name" value="<%= p.product_name %>"><input type="hidden" name="on" value="<%= pf ? '1' : '0' %>">
+                    <button class="fav-btn <%= pf ? 'on' : '' %>" type="submit" aria-pressed="<%= pf %>" aria-label="<%= pf ? 'Remove ' + p.product_name + ' from favorites' : 'Save ' + p.product_name %>"><%- icon('heart') %></button>
+                  </form>
+                  <% if (sameZone) { %><%- include('../partials/add-form', { pid: p.product_id, pname: p.product_name, disabled: have >= 10 }) %><% } %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        </section>
+      <% }) %>
+      <div class="card" data-menu-empty hidden><div class="empty"><p>Nothing on this menu matches. Try another word.</p></div></div>
+    </div>
+
+    <aside class="mini-cart">
+      <div class="card" style="padding:20px">
+        <div class="row between"><h2 style="font-size:19px">From this shop</h2><%- icon('shopping-bag', 'muted') %></div>
+        <% if (myItems.length) { %>
+          <div class="mt-s"><% myItems.forEach(i => { %><div class="rcpt-line"><span><strong style="color:var(--rose)"><%= i.quantity %>×</strong> <%= i.product_name %></span><span><%= fmt.money(i.line_total) %></span></div><% }) %></div>
+          <div class="rcpt-line rcpt-biz" style="border-top:1px dashed var(--line);margin-top:8px;padding-top:10px"><span>Items</span><span><%= fmt.money(mySub) %> EGP</span></div>
+          <a class="btn btn-rose btn-block mt-s" href="/customer/cart">Review bag</a>
+        <% } else { %>
+          <p class="muted mt-s" style="font-size:14px">Tap <strong style="color:var(--ink)">+</strong> to add. Tap a product’s name for details, quantity, a note and what people order with it.</p>
+        <% } %>
+      </div>
+      <% if (sameZone && zoneFee !== null) { %>
+        <div class="optimizer">
+          <span class="op-ic"><%- icon('route') %></span>
+          <div><strong><%= myItems.length ? 'No extra delivery fee' : otherShopsInCart ? 'This adds one delivery' : 'One delivery fee' %></strong>
+            <p><%= myItems.length ? 'You already pay for a ' + biz.business_name + ' delivery, so add as much as you like from here.' : otherShopsInCart ? 'Each shop is a separate delivery: ordering here adds ' + fmt.money(zoneFee) + ' EGP to your ' + otherShopsInCart + ' other shop' + (otherShopsInCart > 1 ? 's' : '') + '.' : 'Everything from ' + biz.business_name + ' comes in one ' + fmt.money(zoneFee) + ' EGP delivery.' %></p>
+          </div>
+        </div>
+      <% } %>
+    </aside>
+  </div>
+</div>
+
+<!-- ============ reviews ============ -->
+<div class="tab-pane" id="reviews" data-pane="reviews">
+  <% if (nReviews) { %>
+    <div class="rv-summary">
+      <div class="rv-score"><%= Number(overview.avg_rating).toFixed(1) %><small><%= nReviews %> review<%= nReviews === 1 ? '' : 's' %> from delivered orders</small></div>
+      <div class="dist">
+        <% [['five_star', 5], ['four_star', 4], ['three_star', 3], ['two_star', 2], ['one_star', 1]].forEach(([k, n]) => { %>
+          <div class="dist-row"><span><%= n %>★</span><span class="dist-track"><span class="dist-fill" style="width:<%= Math.round(overview[k] / nReviews * 100) %>%;background:var(--rose)"></span></span><span class="tnum"><%= overview[k] %></span></div>
+        <% }) %>
+      </div>
+    </div>
+    <div class="rv-list">
+      <% reviews.forEach(r => { %>
+        <article class="rv"><span class="stars"><%= fmt.stars(r.rating) %></span><h3><%= r.headline %></h3><% if (r.description) { %><p><%= r.description %></p><% } %><footer><span><%= r.reviewer %></span><span><%= fmt.fmtDate(r.feedback_date) %></span></footer></article>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <div class="card"><div class="empty"><div class="empty-mark"><%- icon('messages-square') %></div><h2>No reviews yet</h2><p>Be the first: after your delivery arrives, you can review <%= biz.business_name %> from the order page.</p></div></div>
+  <% } %>
+</div>
+
+<!-- ============ info ============ -->
+<div class="tab-pane" id="info" data-pane="info">
+  <div class="card" style="padding:22px 24px;margin-bottom:14px">
+    <div class="row between"><h2 style="font-size:20px">Opening hours</h2><span class="flag <%= biz.is_open_now ? 'flag-open' : 'flag-closed' %>"><%= biz.allDay ? 'Open 24 hours' : biz.is_open_now ? 'Open, closes ' + fmt.fmtTime(biz.closing_hour) : 'Closed, opens ' + fmt.fmtTime(biz.opening_hour) %></span></div>
+    <div class="hours" aria-label="Opening hours across the day">
+      <div class="hours-bar mt">
+        <% if (biz.allDay) { %><span class="open-seg" style="left:0;width:100%"></span>
+        <% } else if (biz.openMin !== null) { if (biz.openMin < biz.closeMin) { %><span class="open-seg" style="left:<%= biz.openMin / 14.4 %>%;width:<%= (biz.closeMin - biz.openMin) / 14.4 %>%"></span>
+        <% } else { %><span class="open-seg" style="left:<%= biz.openMin / 14.4 %>%;width:<%= (1440 - biz.openMin) / 14.4 %>%"></span><span class="open-seg" style="left:0;width:<%= biz.closeMin / 14.4 %>%"></span><% } } %>
+        <span class="now" style="left:<%= nowM / 14.4 %>%"></span>
+      </div>
+      <div class="hours-scale"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>
+    </div>
+  </div>
+  <div class="info-grid">
+    <div class="info-cell"><%- icon('map-pin') %><small>Zone</small><strong><%= biz.zone_name %></strong><span class="muted" style="font-size:13.5px">Delivers only to addresses in <%= biz.zone_name %>.</span></div>
+    <div class="info-cell"><%- icon('timer') %><small>Usual delivery time</small><strong><%= biz.expected_delivery_time %> minutes</strong><span class="muted" style="font-size:13.5px">Arrival estimates also use real ride times in the zone.</span></div>
+    <div class="info-cell"><%- icon('bike') %><small>Delivery fee</small><strong><%= zoneFee !== null ? fmt.money(zoneFee) + ' EGP' : '–' %></strong><span class="muted" style="font-size:13.5px">Charged once per shop in an order.</span></div>
+    <% if (phones.length) { %><div class="info-cell"><%- icon('phone') %><small>Phone</small><% phones.forEach(ph => { %><strong><%= ph.phone %></strong><% }) %></div><% } %>
+    <% if (biz.link_website) { %><div class="info-cell"><%- icon('globe') %><small>Website</small><strong><a href="<%= biz.link_website %>" target="_blank" rel="noopener" style="color:var(--rose-deep)"><%= biz.link_website.replace(/^https?:\/\//, '') %></a></strong></div><% } %>
+  </div>
+</div>
+
+<%- include('../partials/product-sheet', { sameZone }) %>

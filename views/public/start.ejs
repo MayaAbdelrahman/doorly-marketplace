@@ -1,0 +1,42 @@
+<div class="splash" aria-hidden="true" data-splash>
+  <svg viewBox="0 0 340 200">
+    <path class="arch" d="M140 150V92a30 30 0 0 1 60 0v58z" fill="none" stroke="#D6265F" stroke-width="5" stroke-linejoin="round"/>
+    <circle class="knob" cx="186" cy="124" r="4.5" fill="#FF7A3D"/>
+    <text class="word" x="170" y="40" text-anchor="middle">doorly</text>
+    <text class="tag" x="170" y="190" text-anchor="middle">Your neighbourhood, delivered.</text>
+  </svg>
+</div>
+<div class="start">
+  <section class="start-hero">
+    <%- include('../partials/art-arches', { cls: 'start-art' }) %>
+    <a class="brand" href="/"><%- include('../partials/logo') %><span class="brand-name">Doorly</span></a>
+    <h1>Your neighbourhood, <em>delivered.</em></h1>
+    <p class="lede">The bakery round the corner, the pharmacy that’s open late, the grill everyone talks about. Order from the shops in your zone and watch it come to your door.</p>
+  </section>
+
+  <section class="start-doors" aria-labelledby="doors-title">
+    <h2 id="doors-title">Welcome to Doorly</h2>
+    <p>Choose how you use it. Each account type has its own space.</p>
+    <div class="door d-customer">
+      <div class="door-icon"><%- icon('shopping-bag') %></div>
+      <div><h3>I’m ordering</h3><p>Discover local shops, fill a bag, track it to your door.</p></div>
+      <div class="door-actions"><a class="btn btn-ghost btn-sm" href="/register/customer">Sign up</a><a class="btn btn-rose btn-sm" href="/login/customer">Log in</a></div>
+    </div>
+    <div class="door d-partner">
+      <div class="door-icon"><%- icon('store') %></div>
+      <div><h3>I run a restaurant or pharmacy</h3><p>List your shop, manage products and discounts.</p></div>
+      <div class="door-actions"><a class="btn btn-ghost btn-sm" href="/register/partner">Sign up</a><a class="btn btn-primary btn-sm" href="/login/partner">Log in</a></div>
+    </div>
+    <div class="door d-rider">
+      <div class="door-icon"><%- icon('bike') %></div>
+      <div><h3>I deliver</h3><p>Go online, pick up, see what you earned.</p></div>
+      <div class="door-actions"><a class="btn btn-ghost btn-sm" href="/register/rider">Sign up</a><a class="btn btn-primary btn-sm" href="/login/rider">Log in</a></div>
+    </div>
+    <div class="door d-admin">
+      <div class="door-icon"><%- icon('shield') %></div>
+      <div><h3>Platform admin</h3><p>Accounts are created by a Super Admin.</p></div>
+      <div class="door-actions"><a class="btn btn-ghost btn-sm" href="/login/admin">Log in</a></div>
+    </div>
+  </section>
+</div>
+<script>try { if (sessionStorage.getItem('doorly-splash')) document.querySelector('[data-splash]').remove(); else sessionStorage.setItem('doorly-splash', '1'); } catch (e) {}</script>

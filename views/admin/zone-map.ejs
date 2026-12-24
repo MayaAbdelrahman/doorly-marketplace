@@ -1,0 +1,55 @@
+<%
+  // Approximate places on a schematic Cairo (not to scale). Unknown zones get a free slot.
+  const SPOTS = { 'zamalek': [205, 168], 'downtown': [262, 190], 'garden city': [252, 222], 'maadi': [292, 318], 'heliopolis': [430, 118], 'nasr city': [470, 200],
+    'new cairo': [575, 276], 'dokki': [150, 200], 'mohandessin': [128, 150], 'giza': [118, 262], 'sheikh zayed': [52, 150], '6th of october': [44, 232],
+    'shubra': [262, 70], 'abbasiya': [352, 150], 'mokattam': [388, 262], 'helwan': [318, 372], 'el rehab': [606, 196], 'shorouk': [612, 120] };
+  const FREE = [[96, 340], [180, 360], [540, 360], [600, 340], [60, 300], [520, 60], [140, 60], [380, 360]];
+  let free = 0;
+  const placed = zones.map((z) => ({ ...z, at: SPOTS[z.name.toLowerCase()] || FREE[free++ % FREE.length] }));
+%>
+<div class="zmap-wrap" data-zmap>
+  <div class="zmap-head">
+    <div><h3>Zones at a glance</h3><p class="muted">Bigger, darker arches mean more of the chosen measure. Click a zone to filter everything below.</p></div>
+    <div class="seg sm" role="group" aria-label="Measure">
+      <button type="button" class="active" data-zmetric="orders">Orders</button>
+      <button type="button" data-zmetric="value">Order value</button>
+      <button type="button" data-zmetric="speed">Delivery time</button>
+      <button type="button" data-zmetric="businesses">Businesses</button>
+    </div>
+  </div>
+  <div class="zmap-body">
+    <svg class="zmap" viewBox="0 0 640 400" role="img" aria-label="Schematic map of the zones">
+      <defs>
+        <pattern id="zm-dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="currentColor" opacity=".18"/></pattern>
+        <linearGradient id="zm-nile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD9C2"/><stop offset="1" stop-color="#FDEAF0"/></linearGradient>
+      </defs>
+      <rect width="640" height="400" rx="18" fill="url(#zm-dots)" class="zm-ground"/>
+      <path class="zm-nile" d="M232 -10 C 214 60, 236 110, 214 160 S 196 250, 236 300 S 270 370, 258 410" fill="none" stroke="url(#zm-nile)" stroke-width="22" stroke-linecap="round"/>
+      <text x="236" y="392" class="zm-river">Nile</text>
+      <path class="zm-ring" d="M120 120 C 220 40, 470 40, 560 150 S 520 360, 330 370 S 70 300, 120 120 Z" fill="none" stroke-dasharray="3 7"/>
+      <% placed.forEach(z => { const href = '/admin?period=' + period + '&zone=' + encodeURIComponent(z.name) + '#analytics'; %>
+        <a href="<%= current === z.name ? '/admin?period=' + period + '#analytics' : href %>" class="zm-zone <%= current === z.name ? 'on' : '' %> <%= current && current !== z.name ? 'dim' : '' %>"
+           data-orders="<%= z.orders %>" data-value="<%= Math.round(z.value) %>" data-speed="<%= z.speed == null ? '' : Math.round(z.speed) %>" data-businesses="<%= z.businesses %>"
+           aria-label="<%= z.name %>: <%= z.orders %> orders, <%= fmt.money(z.value) %> EGP, <%= z.speed == null ? 'no deliveries' : Math.round(z.speed) + ' min average delivery' %>, <%= z.businesses %> businesses">
+          <g class="zm-mark" style="transform-origin:<%= z.at[0] %>px <%= z.at[1] + 22 %>px">
+            <path d="M<%= z.at[0] - 22 %> <%= z.at[1] + 22 %>V<%= z.at[1] %>a22 22 0 0 1 44 0V<%= z.at[1] + 22 %>z" class="zm-arch"/>
+            <circle cx="<%= z.at[0] + 9 %>" cy="<%= z.at[1] + 9 %>" r="2.6" class="zm-knob"/>
+          </g>
+          <text x="<%= z.at[0] %>" y="<%= z.at[1] + 40 %>" class="zm-name"><%= z.name %></text>
+          <text x="<%= z.at[0] %>" y="<%= z.at[1] + 54 %>" class="zm-val" data-zval><%= z.orders %> orders</text>
+        </a>
+      <% }) %>
+    </svg>
+    <div class="zmap-list">
+      <% placed.slice().sort((a, b) => b.orders - a.orders).forEach(z => { %>
+        <a class="zl-row <%= current === z.name ? 'on' : '' %>" href="<%= current === z.name ? '/admin?period=' + period + '#analytics' : '/admin?period=' + period + '&zone=' + encodeURIComponent(z.name) + '#analytics' %>">
+          <span class="zl-arch"></span>
+          <span class="zl-main"><strong><%= z.name %></strong><small><%= z.businesses %> business<%= z.businesses === 1 ? "" : "es" %> · <%= z.riders %> rider<%= z.riders === 1 ? "" : "s" %> · <%= fmt.money(z.fee) %> EGP fee</small></span>
+          <span class="zl-val"><%= z.orders %><small>orders</small></span>
+          <span class="zl-val"><%= z.speed == null ? '–' : Math.round(z.speed) %><small>min</small></span>
+        </a>
+      <% }) %>
+      <% if (current) { %><a class="btn btn-ghost btn-sm" href="/admin?period=<%= period %>#analytics"><%- icon('x') %>Show all zones</a><% } %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,42 @@
+<div class="page-head">
+  <div><h1>Market</h1><p class="question">What sells most on the platform, and which businesses do customers love or avoid?</p></div>
+</div>
+<div class="grid g-side">
+  <div class="panel panel-pad">
+    <div class="row between"><h2>Top 10 products</h2><span class="hint">Units sold, all time, cancelled orders excluded</span></div>
+    <% if (top.length) { %>
+      <div class="chart-box mt" style="height:<%= 60 + top.length * 34 %>px">
+        <%- include('../partials/chart', { id: 'top-products', label: 'Top selling products by units sold', cfg: {
+          type: 'bar',
+          data: { labels: top.map(t => t.product_name + ' · ' + t.business_name), datasets: [{ data: top.map(t => t.units_sold), backgroundColor: top.map(t => t.business_type === 'Pharmacy' ? '#FF7A3D' : '#D6265F'), borderRadius: 5, barThickness: 20 }] },
+          options: { indexAxis: 'y', scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } }
+        } }) %>
+      </div>
+      <div class="legend mt-s"><span><i style="background:#D6265F"></i>Restaurant</span><span><i style="background:#FF7A3D"></i>Pharmacy</span></div>
+    <% } else { %><div class="empty"><p>Nothing has been sold yet.</p></div><% } %>
+  </div>
+  <div class="stack">
+    <div class="panel">
+      <div class="panel-head"><h2>Customers love</h2><%- icon('heart', 'muted') %></div>
+      <% if (loved.length) { %><table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>"><tbody>
+        <% loved.forEach(b => { %><tr><td><strong><%= b.business_name %></strong><span class="sub"><%= b.ratings_count %> rating<%= b.ratings_count === 1 ? '' : 's' %></span></td><td class="num"><span class="stars"><%= fmt.stars(b.avg_rating) %></span><br><strong class="tnum"><%= Number(b.avg_rating).toFixed(2) %></strong></td></tr><% }) %>
+      </tbody></table><% } else { %><div class="empty"><p>No ratings yet.</p></div><% } %>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><h2>Customers avoid</h2><p>Lowest average rating first</p></div><%- icon('thumbs-down', 'muted') %></div>
+      <% if (avoided.length) { %><table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>"><tbody>
+        <% avoided.forEach(b => { %><tr class="<%= b.avg_rating < 3 ? 'flagged' : '' %>"><td><strong><%= b.business_name %></strong><span class="sub"><%= b.ratings_count %> rating<%= b.ratings_count === 1 ? '' : 's' %></span></td><td class="num"><span class="stars"><%= fmt.stars(b.avg_rating) %></span><br><strong class="tnum"><%= Number(b.avg_rating).toFixed(2) %></strong></td></tr><% }) %>
+      </tbody></table><% } else { %><div class="empty"><div class="empty-mark"><%- icon('thumbs-up') %></div><p>No business is rated under 3 stars.<% if (lowest) { %> The lowest right now is <strong><%= lowest.business_name %></strong> at <%= Number(lowest.avg_rating).toFixed(1) %>★ from <%= lowest.ratings_count %> rating<%= lowest.ratings_count === 1 ? '' : 's' %>.<% } %></p></div><% } %>
+      <% if (unrated) { %><p class="hint" style="padding:0 16px 14px"><%= unrated %> business<%= unrated === 1 ? ' has' : 'es have' %> no ratings yet.</p><% } %>
+    </div>
+  </div>
+</div>
+<% if (top.length) { %>
+<div class="panel mt">
+  <div class="panel-head"><h2>Details</h2></div>
+  <div class="table-wrap"><table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>">
+    <thead><tr><th>#</th><th>Product</th><th>Business</th><th class="num">Units sold</th><th class="num">Revenue</th></tr></thead>
+    <tbody><% top.forEach((t, i) => { %><tr><td><%= i + 1 %></td><td><strong><%= t.product_name %></strong></td><td><%= t.business_name %> <span class="tag"><%= t.business_type %></span></td><td class="num"><%= t.units_sold %></td><td class="num"><%= fmt.money(t.total_revenue) %> EGP</td></tr><% }) %></tbody>
+  </table></div>
+</div>
+<% } %>

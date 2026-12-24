@@ -1,0 +1,79 @@
+<div class="page-head">
+  <div><h1>Customers</h1><p>Blacklist customers who abuse the platform and lift blacklists you set.</p></div>
+</div>
+<nav class="tabs" aria-label="Customer lists">
+  <a class="tab <%= tab === 'all' ? 'active' : '' %>" href="/admin/customers">All customers <span class="count"><%= total %></span></a>
+  <a class="tab <%= tab === 'blacklisted' ? 'active' : '' %>" href="/admin/customers?tab=blacklisted">Blacklisted <span class="count"><%= blacklisted.length %></span></a>
+</nav>
+
+<% if (tab === 'all') { %>
+  <div class="panel">
+    <form class="filters" method="get" action="/admin/customers">
+      <div class="search"><%- icon('search') %><input class="input" type="search" name="q" value="<%= q %>" placeholder="Search by name, username or email" aria-label="Search customers"></div>
+      <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+      <% if (q) { %><a class="btn btn-ghost btn-sm" href="/admin/customers">Clear</a><% } %>
+    </form>
+    <div class="table-wrap">
+      <table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>">
+        <thead><tr><th>Customer</th><th>Email</th><th>Active zone</th><th>Status</th><th class="act"><span class="sr">Actions</span></th></tr></thead>
+        <tbody>
+        <% if (!customers.length) { %><tr><td colspan="5"><div class="empty"><p>No customers match “<%= q %>”.</p></div></td></tr><% } %>
+        <% customers.forEach(c => { %>
+          <tr>
+            <td><div class="cell-person"><span class="avatar"><%= fmt.initials(c.customer_name) %></span><div><strong><%= c.customer_name %></strong><span class="sub">@<%= c.username %></span></div></div></td>
+            <td class="ink2"><%= c.email %></td>
+            <td><%= c.active_zone || '–' %></td>
+            <td><span class="pill <%= fmt.statusClass(c.account_status) %>"><%= c.account_status %></span></td>
+            <td class="act">
+              <% if (c.account_status === 'Active') { %>
+                <form class="inline-form" method="post" action="/admin/customers/<%= c.customer_id %>/blacklist"
+                      data-confirm="<%= c.customer_name %> won’t be able to log in, order or receive vouchers. Their unused vouchers are deleted and their orders that weren’t picked up are cancelled and refunded. Only you will be able to lift it."
+                      data-confirm-title="Blacklist <%= c.customer_name %>?" data-confirm-ok="Blacklist customer"
+                      data-confirm-field="reason" data-confirm-field-label="Reason" data-confirm-field-placeholder="e.g. Repeated fake orders paid in cash">
+                  <input type="hidden" name="name" value="<%= c.customer_name %>">
+                  <button class="btn btn-danger-ghost btn-sm" type="submit"><%- icon('user-x') %>Blacklist</button>
+                </form>
+              <% } else { %>
+                <a class="btn btn-ghost btn-sm" href="/admin/customers?tab=blacklisted">See reason</a>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% if (!user.isSuper) { %><p class="hint" style="padding:12px 16px">As a Zone Admin you can blacklist customers who have at least one address in <%= user.zoneName %>.</p><% } %>
+  </div>
+<% } else { %>
+  <div class="panel">
+    <% if (blacklisted.length) { %>
+      <div class="table-wrap">
+        <table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>">
+          <thead><tr><th>Customer</th><th>Reason</th><th>Blacklisted by</th><th class="act"><span class="sr">Actions</span></th></tr></thead>
+          <tbody>
+          <% blacklisted.forEach(b => { const mine = b.admin_id === user.id; %>
+            <tr>
+              <td><div class="cell-person"><span class="avatar"><%= fmt.initials(b.customer_name) %></span><strong><%= b.customer_name %></strong></div></td>
+              <td class="ink2"><%= b.reason %></td>
+              <td><%= mine ? 'You' : b.blacklisted_by %></td>
+              <td class="act">
+                <% if (mine) { %>
+                  <form class="inline-form" method="post" action="/admin/customers/<%= b.customer_id %>/lift"
+                        data-confirm="<%= b.customer_name %> will be able to log in and order again." data-confirm-title="Lift the blacklist?" data-confirm-ok="Lift blacklist" data-confirm-tone="calm">
+                    <input type="hidden" name="name" value="<%= b.customer_name %>">
+                    <button class="btn btn-soft btn-sm" type="submit">Lift blacklist</button>
+                  </form>
+                <% } else { %>
+                  <span class="hint" title="A blacklist can only be lifted by the admin who set it."><%- icon('lock') %> Only <%= b.blacklisted_by %> can lift it</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %>
+      <div class="empty"><div class="empty-mark"><%- icon('circle-check') %></div><p>No customer is blacklisted.</p></div>
+    <% } %>
+  </div>
+<% } %>

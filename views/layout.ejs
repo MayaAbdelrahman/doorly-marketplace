@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FAF8F6">
+  <meta name="description" content="Doorly: your neighbourhood, delivered. Food and medicine from local shops, tracked to your door.">
+  <title><%= typeof title !== 'undefined' ? title + ' · ' : '' %>Doorly</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script>(function () { var d = document.documentElement; try { var t = localStorage.getItem('doorly-theme'); if (t !== 'dark' && t !== 'light') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; d.setAttribute('data-theme', t); } catch (e) { d.setAttribute('data-theme', 'light'); }
+    try { d.setAttribute('data-festive', localStorage.getItem('doorly-festive') === 'on' ? 'on' : 'off'); } catch (e) { d.setAttribute('data-festive', 'off'); } })();</script>
+  <link rel="stylesheet" href="/vendor/fonts/instrument/index.css">
+  <link rel="stylesheet" href="/vendor/fonts/fraunces/full.css">
+  <link rel="stylesheet" href="/css/app.css?v=<%= assetVersion %>">
+</head>
+<body class="role-<%= user ? user.role : 'guest' %>">
+<% const isBare = (typeof bare !== 'undefined' && bare) || !user; %>
+<% if (isBare) { %>
+  <main class="bare" id="main">
+    <div class="theme-float"><%- include('partials/xmas-btn') %>
+        <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Switch between light and dark mode" title="Light / dark mode"><span class="i-sun"><%- icon('sun') %></span><span class="i-moon"><%- icon('moon') %></span></button></div>
+    <%- include('partials/flash') %>
+    <%- body %>
+  </main>
+<% } else if (user.role === 'customer') { %>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="cx">
+    <%- include('partials/customer-shell-top') %>
+    <main class="cx-main" id="main" tabindex="-1">
+      <%- include('partials/flash') %>
+      <%- body %>
+    </main>
+  </div>
+  <dialog class="cart-sheet" id="cart-sheet" aria-label="Your bag"><%- include('partials/cart-sheet') %></dialog>
+  <%- include('partials/search-dialog') %>
+<% } else { %>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="side" id="side" aria-label="Main menu">
+      <a class="brand" href="/<%= user.role %>"><%- include('partials/logo') %><span class="brand-name">Doorly</span></a>
+      <div class="side-role"><span class="role-dot"></span><%= roleLabel %><% if (user.role === 'admin') { %> · <%= user.adminRole %><% } %></div>
+      <nav class="nav">
+        <% nav.forEach(item => { %>
+          <% if (item.group) { %>
+            <div class="nav-group"><%= item.group %></div>
+          <% } else { const active = item.href === path || (item.href !== '/' + user.role && path.startsWith(item.href)); %>
+            <a href="<%= item.href %>" class="nav-link<%= active ? ' active' : '' %>"<%= active ? ' aria-current=page' : '' %>><%- icon(item.icon) %><span><%= item.label %></span></a>
+          <% } %>
+        <% }) %>
+      </nav>
+      <div class="side-foot">
+        <div class="me"><span class="avatar"><%= fmt.initials(user.name) %></span><span class="me-text"><strong><%= user.name %></strong><small>@<%= user.username %></small></span></div>
+        <a class="side-small" href="/account/password"><%- icon('key-round') %>Change password</a>
+      </div>
+    </aside>
+    <div class="scrim" data-close-menu></div>
+    <div class="main">
+      <header class="top">
+        <button class="icon-btn menu-btn" type="button" data-open-menu aria-label="Open menu"><%- icon('menu') %></button>
+        <% if (user.role === 'admin') { %>
+          <div class="top-context"><%- icon('shield') %><span><%= user.adminRole %><%= user.zoneName ? ' for ' + user.zoneName : ' for all zones' %></span></div>
+        <% } else if (user.role === 'partner' && typeof biz !== 'undefined' && biz) { %>
+          <div class="top-context"><%- icon('store') %><span><%= biz.business_name %></span> <span class="pill <%= fmt.statusClass(biz.status) %>"><%= biz.status %></span></div>
+        <% } else if (user.role === 'rider' && user.zoneName) { %>
+          <div class="top-context"><%- icon('map-pin') %><span>Riding in <%= user.zoneName %></span></div>
+        <% } else { %><div class="top-context"></div><% } %>
+        <%- include('partials/xmas-btn') %>
+        <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Switch between light and dark mode" title="Light / dark mode"><span class="i-sun"><%- icon('sun') %></span><span class="i-moon"><%- icon('moon') %></span></button>
+        <form method="post" action="/logout" class="logout"><button class="btn btn-ghost btn-sm" type="submit"><%- icon('log-out') %><span>Log out</span></button></form>
+      </header>
+      <main class="content" id="main" tabindex="-1">
+        <%- include('partials/flash') %>
+        <%- body %>
+      </main>
+    </div>
+  </div>
+<% } %>
+
+<dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title">
+  <form method="dialog" class="modal-card">
+    <div class="modal-icon" aria-hidden="true"><%- icon('triangle-alert') %></div>
+    <h2 id="confirm-title">Are you sure?</h2>
+    <p class="modal-body" id="confirm-body"></p>
+    <div class="modal-extra" id="confirm-extra"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" value="cancel" type="submit" formnovalidate>Keep it</button>
+      <button class="btn btn-danger" value="ok" type="submit" id="confirm-ok">Confirm</button>
+    </div>
+  </form>
+</dialog>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<% if (typeof charts !== 'undefined' && charts) { %><script src="/vendor/chart/chart.umd.min.js"></script><% } %>
+<script src="/js/app.js?v=<%= assetVersion %>"></script>
+</body>
+</html>

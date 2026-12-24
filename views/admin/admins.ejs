@@ -1,0 +1,61 @@
+<div class="page-head">
+  <div><h1>Admins</h1><p>Super Admins manage everything. Zone Admins approve businesses and blacklist customers in one zone.</p></div>
+  <div class="actions"><button class="btn btn-primary" type="button" data-open-dialog="new-admin"><%- icon('user-plus') %>Create admin</button></div>
+</div>
+<div class="panel">
+  <div class="table-wrap">
+    <table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>">
+      <thead><tr><th>Admin</th><th>Role</th><th>Zone</th><th class="act">Move to zone</th></tr></thead>
+      <tbody>
+      <% admins.forEach(a => { %>
+        <tr>
+          <td><div class="cell-person"><span class="avatar"><%= fmt.initials(a.admin_name) %></span><div><strong><%= a.admin_name %><%= a.admin_id === user.id ? ' (you)' : '' %></strong><span class="sub">@<%= a.username %></span></div></div></td>
+          <td><span class="pill plain <%= a.role === 'Super Admin' ? 'st-in-progress' : '' %>"><%= a.role %></span></td>
+          <td><%= a.zone_name || 'All zones' %></td>
+          <td class="act">
+            <% if (a.role === 'Zone Admin') { %>
+              <form class="inline-form" method="post" action="/admin/admins/<%= a.admin_id %>/zone">
+                <input type="hidden" name="name" value="<%= a.admin_name %>">
+                <label class="sr" for="z-<%= a.admin_id %>">Zone for <%= a.admin_name %></label>
+                <select class="input" id="z-<%= a.admin_id %>" name="zone_id">
+                  <% zones.forEach(z => { %><option value="<%= z.zone_id %>" <%= z.zone_name === a.zone_name ? 'selected' : '' %>><%= z.zone_name %></option><% }) %>
+                </select>
+                <button class="btn btn-ghost btn-sm" type="submit">Move</button>
+              </form>
+            <% } else { %><span class="muted">–</span><% } %>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<dialog class="modal drawer" id="new-admin" aria-labelledby="na-title" <%= Object.keys(old).length && old.role ? 'data-open' : '' %>>
+  <form class="modal-card form" method="post" action="/admin/admins" data-validate>
+    <div class="row between"><h2 id="na-title">Create an admin</h2><button class="icon-btn" type="button" data-close-dialog aria-label="Close"><%- icon('x') %></button></div>
+    <div class="form-grid">
+      <div class="field"><label for="a-first">First name</label><input class="input" id="a-first" name="first_name" required data-label="First name" maxlength="30" value="<%= old.first_name || '' %>"></div>
+      <div class="field"><label for="a-last">Last name</label><input class="input" id="a-last" name="last_name" required data-label="Last name" maxlength="30" value="<%= old.last_name || '' %>"></div>
+      <div class="field"><label for="a-mid">Middle name <span class="opt">(optional)</span></label><input class="input" id="a-mid" name="middle_name" maxlength="30" value="<%= old.middle_name || '' %>"></div>
+      <div class="field"><label for="a-dob">Birth date <span class="opt">(optional)</span></label><input class="input" id="a-dob" name="dob" type="date" max="<%= fmt.isoDate() %>" value="<%= old.dob || '' %>"></div>
+      <div class="field"><label for="a-email">Email</label><input class="input" id="a-email" name="email" type="email" required data-label="Email" maxlength="100" value="<%= old.email || '' %>"></div>
+      <div class="field"><label for="a-phone">Mobile <span class="opt">(optional)</span></label><input class="input" id="a-phone" name="phone" inputmode="numeric" data-kind="phone" value="<%= old.phone || '' %>"><span class="counter">0/11</span></div>
+      <div class="field"><label for="a-user">Username</label><input class="input" id="a-user" name="username" required data-label="Username" maxlength="30" autocomplete="off" value="<%= old.username || '' %>"></div>
+      <div class="field"><label for="a-pass">Password</label><div class="input-wrap"><input class="input" id="a-pass" name="password" type="password" required data-label="Password" maxlength="30" autocomplete="new-password"><button class="reveal" type="button" data-reveal aria-label="Show password"><%- icon('eye') %></button></div></div>
+      <div class="field full"><span class="label">Role</span>
+        <div class="choice">
+          <input type="radio" id="r-zone" name="role" value="Zone Admin" <%= old.role !== 'Super Admin' ? 'checked' : '' %>><label for="r-zone"><%- icon('map-pin') %><span>Zone Admin<small>One zone only</small></span></label>
+          <input type="radio" id="r-super" name="role" value="Super Admin" <%= old.role === 'Super Admin' ? 'checked' : '' %>><label for="r-super"><%- icon('shield') %><span>Super Admin<small>All zones and settings</small></span></label>
+        </div>
+      </div>
+      <div class="field full" data-show-when="role=Zone Admin"><label for="a-zone">Zone</label>
+        <select class="input" id="a-zone" name="zone_id" required data-label="Zone">
+          <option value="">Choose a zone…</option>
+          <% zones.forEach(z => { %><option value="<%= z.zone_id %>" <%= String(old.zone_id) === String(z.zone_id) ? 'selected' : '' %>><%= z.zone_name %></option><% }) %>
+        </select></div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button><button class="btn btn-primary" type="submit">Create admin</button></div>
+  </form>
+</dialog>
+<script>document.querySelectorAll('dialog[data-open]').forEach(d => d.showModal());</script>

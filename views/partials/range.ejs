@@ -1,0 +1,11 @@
+<form class="row" method="get" action="<%= action %>" data-validate style="align-items:flex-end">
+  <div class="field"><label for="from">From</label><input class="input" id="from" type="date" name="from" value="<%= r.from %>" max="<%= fmt.isoDate() %>" required data-label="Start date"></div>
+  <div class="field"><label for="to">To</label><input class="input" id="to" type="date" name="to" value="<%= r.to %>" required data-label="End date"></div>
+  <button class="btn btn-dark" type="submit">Show</button>
+  <div class="chips" style="margin-left:4px">
+    <a class="chip" href="<%= action %>?from=<%= fmt.daysAgo(6) %>&to=<%= fmt.isoDate() %>">Last 7 days</a>
+    <a class="chip" href="<%= action %>?from=<%= fmt.daysAgo(29) %>&to=<%= fmt.isoDate() %>">Last 30 days</a>
+    <a class="chip" href="<%= action %>?from=<%= fmt.daysAgo(364) %>&to=<%= fmt.isoDate() %>">Last year</a>
+  </div>
+</form>
+<% if (r.swapped) { %><p class="hint mt-s">The dates were in the wrong order, so we swapped them.</p><% } %>

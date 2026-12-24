@@ -1,0 +1,92 @@
+<div class="page-head">
+  <div><h1>Products</h1><p>Hidden products stay in your catalog and in past orders; customers just can’t order them.</p></div>
+  <% if (biz) { %><div class="actions"><button class="btn btn-primary" type="button" data-open-dialog="product-dlg" data-fill='{"product_id":"","name":"","description":"","category":"","price":"","is_available":true,"_title":"Add a product"}'><%- icon('plus') %>Add product</button></div><% } %>
+</div>
+<% if (!biz) { %>
+  <div class="panel"><div class="empty"><div class="empty-mark"><%- icon('store') %></div><h2>Register your business first</h2><p>Products belong to a business. Once it’s registered you can build your catalog while it waits for approval.</p><a class="btn btn-primary" href="/partner/business">Register business</a></div></div>
+<% } else { %>
+  <% if (biz.status === 'Suspended') { %><div class="alert alert-error" style="margin-bottom:16px"><%- icon('octagon-pause') %><div><p>Your business is suspended, so you can’t add, edit or reactivate products until an admin reinstates it.</p></div><span></span></div><% } %>
+  <nav class="tabs">
+    <a class="tab <%= show === 'all' ? 'active' : '' %>" href="/partner/products">All <span class="count"><%= products.length %></span></a>
+    <a class="tab <%= show === 'live' ? 'active' : '' %>" href="/partner/products?show=live">Available <span class="count"><%= products.filter(p => p.is_available).length %></span></a>
+    <a class="tab <%= show === 'hidden' ? 'active' : '' %>" href="/partner/products?show=hidden">Hidden <span class="count"><%= products.filter(p => !p.is_available).length %></span></a>
+  </nav>
+  <div class="panel">
+    <% if (!visible.length) { %>
+      <div class="empty"><div class="empty-mark"><%- icon('package') %></div><p><%= products.length ? 'No products in this list.' : 'Your catalog is empty. Add your first product.' %></p></div>
+    <% } else { %>
+    <div class="table-wrap">
+      <table class="t prod-table">
+        <thead><tr><th>Product</th><th>Category</th><th class="num">Price</th><th class="num">Discount</th><th>Available</th><th class="act"><span class="sr">Actions</span></th></tr></thead>
+        <tbody>
+        <% visible.forEach(p => { const disc = Number(p.discount_amount) > 0; %>
+          <tr class="<%= p.is_available ? '' : 'off' %>">
+            <td><div class="cell-person"><span class="thumb"><%= p.product_name[0] %></span><div><strong><%= p.product_name %></strong><span class="sub"><%= p.description || '' %></span></div></div></td>
+            <td><span class="tag"><%= p.category %></span></td>
+            <td class="num"><span class="price"><% if (disc) { %><s><%= fmt.money(p.price) %></s><% } %><%= fmt.money(p.final_price) %></span></td>
+            <td class="num"><% if (disc) { %><span class="pill st-cancelled plain">−<%= fmt.money(p.discount_amount) %></span><% } else { %><span class="muted">–</span><% } %></td>
+            <td>
+              <form method="post" action="/partner/products/<%= p.product_id %>/toggle" <% if (p.is_available) { %>data-confirm="<%= p.product_name %> will disappear from your menu. It stays in past orders and you can make it available again any time." data-confirm-title="Hide <%= p.product_name %>?" data-confirm-ok="Hide product"<% } %>>
+                <label class="switch"><input type="checkbox" <%= p.is_available ? 'checked' : '' %> onchange="this.form.requestSubmit()" aria-label="<%= p.product_name %> available"><span class="track"></span></label>
+                <noscript><button class="btn btn-ghost btn-sm"><%= p.is_available ? 'Hide' : 'Show' %></button></noscript>
+              </form>
+            </td>
+            <td class="act">
+              <button class="btn btn-ghost btn-sm" type="button" data-open-dialog="promo-dlg" data-fill='<%= JSON.stringify({ _action: "/partner/products/" + p.product_id + "/promo", discount_amount: Number(p.discount_amount), _name: p.product_name, _price: Number(p.price) }) %>'><%- icon('tag') %>Discount</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-open-dialog="product-dlg" data-fill='<%= JSON.stringify({ product_id: p.product_id, name: p.product_name, description: p.description || "", category: p.category, price: Number(p.price), is_available: !!p.is_available, _title: "Edit " + p.product_name }) %>'><%- icon('pencil') %>Edit</button>
+            </td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </div>
+
+  <dialog class="modal drawer" id="product-dlg" aria-labelledby="pd-title">
+    <form class="modal-card form" method="post" action="/partner/products" data-validate>
+      <div class="row between"><h2 id="pd-title" data-fill-text="_title">Add a product</h2><button class="icon-btn" type="button" data-close-dialog aria-label="Close"><%- icon('x') %></button></div>
+      <input type="hidden" name="product_id">
+      <div class="field"><label for="p-name">Name</label><input class="input" id="p-name" name="name" required data-label="Name" maxlength="100"></div>
+      <div class="field"><label for="p-desc">Description <span class="opt">(optional)</span></label><textarea class="input" id="p-desc" name="description" maxlength="255"></textarea></div>
+      <div class="form-grid">
+        <div class="field"><label for="p-cat">Category</label><input class="input" id="p-cat" name="category" required data-label="Category" maxlength="50" list="cats"><datalist id="cats"><% categories.forEach(c => { %><option value="<%= c %>"><% }) %></datalist></div>
+        <div class="field"><label for="p-price">Price</label><div class="input-wrap"><input class="input" id="p-price" name="price" type="number" min="0.01" step="0.01" required data-label="Price"><span class="suffix">EGP</span></div></div>
+      </div>
+      <label class="switch"><input type="checkbox" name="is_available" value="1" checked><span class="track"></span>Available to customers</label>
+      <div class="modal-actions"><button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button><button class="btn btn-primary" type="submit">Save product</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="promo-dlg" aria-labelledby="pr-title">
+    <form class="modal-card form" method="post" action="" data-validate>
+      <div class="row between"><h2 id="pr-title">Discount for <span data-fill-text="_name"></span></h2><button class="icon-btn" type="button" data-close-dialog aria-label="Close"><%- icon('x') %></button></div>
+      <p class="modal-body">A fixed amount off the price, up to half of it.</p>
+      <input type="hidden" name="_price">
+      <div class="field"><label for="d-amt">Amount off</label><div class="input-wrap"><input class="input" id="d-amt" name="discount_amount" type="number" min="0" step="0.5" required data-label="Discount"><span class="suffix">EGP</span></div><input type="range" id="d-range" min="0" step="0.5" aria-label="Discount slider"></div>
+      <div class="rcpt-line" style="font-size:15px"><span>Customers pay</span><strong id="d-final">–</strong></div>
+      <div class="modal-actions">
+        <button class="btn btn-danger-ghost" type="submit" name="remove" value="1" formnovalidate>Remove discount</button>
+        <button class="btn btn-primary" type="submit">Set discount</button>
+      </div>
+    </form>
+  </dialog>
+  <script>
+  (function () {
+    const d = document.getElementById('promo-dlg');
+    const amt = d.querySelector('#d-amt'), rng = d.querySelector('#d-range'), price = d.querySelector('[name=_price]'), out = d.querySelector('#d-final');
+    const upd = (src) => {
+      const p = Number(price.value || 0), max = p / 2;
+      amt.max = max; rng.max = max;
+      if (src === rng) amt.value = rng.value; else rng.value = amt.value || 0;
+      const a = Math.min(Number(amt.value || 0), max);
+      out.textContent = (p - a).toFixed(2) + ' EGP' + (a ? '  (was ' + p.toFixed(2) + ')' : '');
+    };
+    amt.addEventListener('input', () => upd(amt)); rng.addEventListener('input', () => upd(rng));
+    price.addEventListener('input', () => upd(amt));
+    // Edit dialog: switch checkbox when filling
+    const pd = document.getElementById('product-dlg');
+    document.addEventListener('click', (e) => { if (e.target.closest('[data-open-dialog="promo-dlg"]')) setTimeout(() => upd(amt), 0); });
+  })();
+  </script>
+<% } %>

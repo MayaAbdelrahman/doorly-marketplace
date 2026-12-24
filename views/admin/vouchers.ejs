@@ -1,0 +1,70 @@
+<div class="page-head"><div><h1>Vouchers</h1><p>Give a customer a discount on their next order. Each voucher works once, before its expiry date.</p></div></div>
+<div class="grid g-side-l">
+  <div class="panel panel-pad">
+    <h2>Issue a voucher</h2>
+    <form class="form mt" method="post" action="/admin/vouchers" data-validate>
+      <div class="field"><label for="customer_id">Customer</label>
+        <select class="input" id="customer_id" name="customer_id" required data-label="Customer">
+          <option value="">Choose a customer…</option>
+          <% customers.forEach(c => { %><option value="<%= c.customer_id %>" <%= String(old.customer_id) === String(c.customer_id) ? 'selected' : '' %>><%= c.customer_name %> (@<%= c.username %>)</option><% }) %>
+        </select>
+        <span class="hint">Blacklisted customers aren’t listed; they can’t receive vouchers.</span>
+      </div>
+      <div class="field"><label for="promo_code">Promo code</label><input class="input code" id="promo_code" name="promo_code" required data-label="Promo code" maxlength="30" placeholder="SUMMER10" style="text-transform:uppercase" value="<%= old.promo_code || '' %>"></div>
+      <div class="field"><span class="label">Discount type</span>
+        <div class="choice">
+          <input type="radio" id="vt-p" name="is_percentage" value="1" <%= old.is_percentage !== '0' ? 'checked' : '' %>><label for="vt-p"><%- icon('percent') %><span>Percentage<small>of the items subtotal</small></span></label>
+          <input type="radio" id="vt-f" name="is_percentage" value="0" <%= old.is_percentage === '0' ? 'checked' : '' %>><label for="vt-f"><%- icon('banknote') %><span>Fixed amount<small>in EGP</small></span></label>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label for="amount">Amount</label>
+          <div class="input-wrap"><input class="input" id="amount" name="amount" type="number" step="0.01" min="0.01" required data-label="Amount" value="<%= old.amount || '' %>"><span class="suffix" id="amount-suffix">%</span></div>
+          <span class="hint">A percentage goes from 1 to 100.</span></div>
+        <div class="field"><label for="expiry_date">Expires on</label><input class="input" id="expiry_date" name="expiry_date" type="date" required data-label="Expiry date" min="<%= fmt.isoDate() %>" data-min-msg="The expiry date can’t be in the past." value="<%= old.expiry_date || fmt.daysAgo(-30) %>"></div>
+      </div>
+      <div class="ticket" aria-hidden="true" id="ticket-preview">
+        <div><div class="ticket-code" id="tp-code">CODE</div><small id="tp-who">Choose a customer</small></div>
+        <div><div class="ticket-value" id="tp-val">–</div><small id="tp-exp"></small></div>
+      </div>
+      <button class="btn btn-primary" type="submit"><%- icon('ticket-percent') %>Issue voucher</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><div><h2>Active vouchers</h2><p>Unused and not expired</p></div><span class="pill plain"><%= vouchers.length %></span></div>
+    <div class="table-wrap">
+      <table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>">
+        <thead><tr><th>Code</th><th>Customer</th><th class="num">Discount</th><th>Expires</th></tr></thead>
+        <tbody>
+        <% if (!vouchers.length) { %><tr><td colspan="4"><div class="empty"><p>No active vouchers. Issue one from the form.</p></div></td></tr><% } %>
+        <% vouchers.forEach(v => { %>
+          <tr>
+            <td><span class="code"><%= v.promo_code %></span></td>
+            <td><%= v.customer ? v.customer.customer_name : 'Customer #' + v.customer_id %></td>
+            <td class="num"><strong><%= v.is_percentage ? fmt.num(v.amount, 0) + '%' : fmt.money(v.amount) + ' EGP' %></strong></td>
+            <td><%= fmt.fmtDate(v.expiry_date) %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const f = document.querySelector('form[action="/admin/vouchers"]');
+  const upd = () => {
+    const pct = f.querySelector('#vt-p').checked;
+    const amt = f.amount.value;
+    document.getElementById('amount-suffix').textContent = pct ? '%' : 'EGP';
+    f.amount.max = pct ? 100 : '';
+    f.amount.min = pct ? 1 : 0.01;
+    document.getElementById('tp-code').textContent = (f.promo_code.value || 'CODE').toUpperCase();
+    const sel = f.customer_id; document.getElementById('tp-who').textContent = sel.value ? 'For ' + sel.options[sel.selectedIndex].text.replace(/\s*\(@.*\)$/, '') : 'Choose a customer';
+    document.getElementById('tp-val').textContent = amt ? (pct ? Number(amt) + '% off' : Number(amt).toFixed(2) + ' EGP') : '–';
+    document.getElementById('tp-exp').textContent = f.expiry_date.value ? 'until ' + new Date(f.expiry_date.value + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  };
+  f.addEventListener('input', upd); f.addEventListener('change', upd); upd();
+})();
+</script>

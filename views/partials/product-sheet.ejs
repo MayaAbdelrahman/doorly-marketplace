@@ -1,0 +1,18 @@
+<dialog class="sheet" id="product-sheet" aria-labelledby="ps-name">
+  <div class="sheet-card">
+    <div class="sheet-art"><div class="sheet-flags" data-ps="flags"></div><span class="arch" data-ps="icon"></span><button class="icon-btn" type="button" data-close-dialog aria-label="Close"><%- icon('x') %></button></div>
+    <form class="sheet-body" method="post" action="/customer/cart/add" data-add data-sheet-form>
+      <input type="hidden" name="product_id"><input type="hidden" name="name">
+      <div><span class="muted" data-ps="cat" style="font-size:13.5px"></span><h2 id="ps-name" data-ps="name"></h2></div>
+      <p class="ink2" data-ps="desc"></p>
+      <div class="row between"><span class="sheet-price"><s class="muted" data-ps="was" style="font-size:17px;margin-right:6px"></s><span data-ps="price"></span> <small style="font-family:var(--text);font-size:14px;color:var(--ink-3)">EGP</small></span>
+        <div class="qty"><button type="button" data-qty="-1" aria-label="Less"><%- icon('minus') %></button><input name="quantity" type="number" min="1" max="10" value="1" aria-label="Quantity"><button type="button" data-qty="1" aria-label="More"><%- icon('plus') %></button></div>
+      </div>
+      <div class="field note-field"><label for="ps-note"><%- icon('pencil') %>Any special request? <span class="opt">(optional, the shop sees it)</span></label><input class="input" id="ps-note" name="notes" maxlength="255" placeholder="No onions, extra tahini…"><div class="note-chips" data-note-chips="auto"></div></div>
+      <p class="hint" data-ps="have"></p>
+      <% if (typeof sameZone === 'undefined' || sameZone) { %><button class="btn btn-rose btn-lg btn-block" type="submit">Add to bag · <span data-ps="total"></span> EGP</button>
+      <% } else { %><p class="alert alert-error" style="display:block">This shop doesn’t deliver to your active address.</p><% } %>
+      <div class="also" data-ps="also" hidden><h3>Often ordered with this</h3><div data-ps="also-list"></div></div>
+    </form>
+  </div>
+</dialog>

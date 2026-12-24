@@ -1,0 +1,40 @@
+<% const R = { customer: ['Customer', 'shopping-basket', 'Order from shops in your zone.'], partner: ['Partner', 'store', 'Manage your business and products.'], rider: ['Rider', 'bike', 'See your deliveries and earnings.'], admin: ['Admin', 'shield', 'Run the platform.'] }[role]; %>
+<div class="auth r-<%= role %>">
+  <%- include('auth-side', { role }) %>
+  <div class="auth-main"><div class="auth-card">
+    <div class="auth-top">
+      <a class="back" href="/"><%- icon('arrow-left') %>All account types</a>
+      <span class="role-badge"><%- icon(R[1]) %><%= R[0] %></span>
+    </div>
+    <h1>Log in</h1>
+    <p class="lead"><%= R[2] %></p>
+    <form class="form" method="post" action="/login/<%= role %>" data-validate>
+      <div class="field">
+        <label for="username">Username</label>
+        <input class="input" id="username" name="username" autocomplete="username" required data-label="Username" maxlength="30" value="<%= old.username || '' %>" autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required data-label="Password" maxlength="30">
+          <button class="reveal" type="button" data-reveal aria-label="Show password"><%- icon('eye') %></button>
+        </div>
+      </div>
+      <button class="btn btn-rose btn-lg btn-block" type="submit">Log in</button>
+    </form>
+    <% if (typeof demoOn !== 'undefined' && demoOn && role === 'customer') { %>
+      <div class="sample-login">
+        <div><strong>Just trying it out?</strong><span>Type any username and password. A new username gets a fresh account with an empty bag and an address, ready to order.</span></div>
+      </div>
+    <% } else if (typeof sample !== 'undefined' && sample) { %>
+      <div class="sample-login">
+        <div><strong>Just trying it out?</strong><span>Sample <%= R[0].toLowerCase() %>: <code><%= sample %></code> · <code><%= samplePassword %></code></span></div>
+        <button class="btn btn-soft" type="button" data-sample-user="<%= sample %>" data-sample-pass="<%= samplePassword %>">Use sample account</button>
+      </div>
+    <% } %>
+    <p class="auth-switch">
+      <% if (role === 'admin') { %>Admin accounts are created by a Super Admin.<% } else { %>New here? <a href="/register/<%= role %>">Create a <%= R[0].toLowerCase() %> account</a><% } %>
+    </p>
+  </div>
+</div>
+</div>

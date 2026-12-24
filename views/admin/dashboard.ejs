@@ -1,0 +1,382 @@
+<% const hour = new Date().getHours(); const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+   const money = (n) => n == null ? '–' : fmt.money(n);
+   const num1 = (n) => n == null ? '–' : (Math.round(n * 10) / 10).toLocaleString('en-US');
+   const intf = (n) => n == null ? '–' : Math.round(n).toLocaleString('en-US');
+   const spark = (vals) => { const v = vals.map((x) => Number(x) || 0); const max = Math.max(...v, 0) || 1; const n = Math.max(v.length - 1, 1);
+     return v.map((x, i) => `${(i / n * 100).toFixed(1)},${(30 - (x / max) * 26 - 2).toFixed(1)}`).join(' '); };
+   const STATUS_COLOR = { Delivered: '#D6265F', 'In Progress': '#FF7A3D', Placed: '#1F1A1E', Cancelled: '#B5AEB7', Assigned: '#F49AB6', 'Picked Up': '#FF7A3D' };
+   const STATUS_ICON = { Delivered: 'circle-check', 'In Progress': 'bike', Placed: 'receipt', Cancelled: 'circle-x', Assigned: 'user-check', 'Picked Up': 'package' };
+   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+   const dur = (m) => { m = Number(m); if (!isFinite(m)) return '–'; if (m <= 240) return Math.round(m) + ' min'; if (m < 2880) return Math.round(m / 60) + ' hours'; return Math.round(m / 1440) + ' days'; };
+   const hh = (h) => (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); %>
+<div class="page-head">
+  <div>
+    <h1><%= greet %>, <%= user.name.split(' ')[0] %></h1>
+    <p><%= user.adminRole %><%= user.zoneName ? ' for ' + user.zoneName : ' for all zones' %>. Today first, then how the platform is doing over time.</p>
+  </div>
+</div>
+
+<!-- ======================= TODAY (3.3a) ======================= -->
+<section class="today" aria-labelledby="today-title">
+  <h2 id="today-title" class="tier-title"><%- icon('sun') %>Today</h2>
+  <% if (mismatches.length) { %>
+    <div class="banner-critical" role="alert">
+      <%- icon('octagon-alert') %>
+      <div>
+        <h2><%= mismatches.length %> order<%= mismatches.length > 1 ? 's don’t' : ' doesn’t' %> add up</h2>
+        <p>The order total doesn’t match its suborders and delivery fees, or the payment is missing or different. Check these before closing the day.</p>
+      </div>
+      <a class="btn btn-sm" href="#mismatches">Review orders</a>
+    </div>
+  <% } %>
+  <div class="today-grid">
+    <div class="ticker" aria-label="Today at a glance">
+      <div class="tick"><span class="tick-label"><%- icon('receipt') %>Orders today</span><span class="tick-value"><%= fmt.num(health.orders_today) %></span></div>
+      <div class="tick <%= health.available_riders ? 'good' : 'warn' %>"><span class="tick-label"><%- icon('bike') %>Riders available</span><span class="tick-value"><%= fmt.num(health.available_riders) %></span></div>
+      <div class="tick"><span class="tick-label"><%- icon('timer') %>Avg delivery today</span><% const todayAvg = health.avg_delivery_time_today; %><span class="tick-value"><%= todayAvg === null ? '–' : todayAvg > 240 ? dur(todayAvg).split(' ')[0] : Math.round(todayAvg) %><small> <%= todayAvg === null ? 'min' : todayAvg > 240 ? dur(todayAvg).split(' ')[1] : 'min' %></small></span><% if (todayAvg > 240) { %><span class="tick-sub">includes an order picked up long ago</span><% } else if (allTimeAvg) { %><span class="tick-sub">usually <%= Math.round(allTimeAvg) %> min</span><% } %></div>
+      <div class="tick <%= health.low_ratings_today >= 3 ? 'warn' : '' %>"><span class="tick-label"><%- icon('star-off') %>Low ratings today</span><span class="tick-value"><%= fmt.num(health.low_ratings_today) %></span><span class="tick-sub">2 stars or less</span></div>
+      <div class="tick"><span class="tick-label"><%- icon('store') %>Active businesses</span><span class="tick-value"><%= fmt.num(health.active_businesses) %></span></div>
+    </div>
+    <div class="verdict <%= healthy ? 'ok' : 'bad' %>">
+      <div class="verdict-mark"><%- icon(healthy ? 'check' : 'triangle-alert') %></div>
+      <div>
+        <h2><%= healthy ? 'The platform is healthy today' : 'Something needs your attention' %></h2>
+        <% if (issues.length) { %>
+          <ul class="issues compact">
+            <% issues.forEach(i => { %><li class="<%= i.level %>"><span class="dot"></span><span><%= i.text %><% if (i.href) { %> <a href="<%= i.href %>">Review</a><% } %></span></li><% }) %>
+          </ul>
+        <% } else { %><p>Riders are online, totals reconcile and there are no unusual low ratings.</p><% } %>
+      </div>
+    </div>
+  </div>
+
+  <% if (mismatches.length || myPending.length) { %>
+  <div class="grid g2 mt">
+    <% if (mismatches.length) { %>
+    <div class="panel" id="mismatches">
+      <div class="panel-head"><div><h2>Orders that don’t reconcile</h2><p>Expected total = items + delivery fees − voucher discount.</p></div></div>
+      <div class="table-wrap">
+        <table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>">
+          <thead><tr><th>Order</th><th class="num">Expected</th><th class="num">Order total</th><th class="num">Payment</th><th>Problem</th></tr></thead>
+          <tbody>
+          <% mismatches.forEach(m => {
+               const probs = [];
+               if (Number(m.order_total) !== Number(m.expected_total)) probs.push('total ≠ suborders');
+               if (m.payment_amount === null) probs.push('no payment');
+               else if (Number(m.payment_amount) !== Number(m.order_total)) probs.push('payment ≠ total');
+          %>
+            <tr class="flagged">
+              <td><strong>#<%= m.order_id %></strong></td>
+              <td class="num"><%= fmt.money(m.expected_total) %></td>
+              <td class="num"><%= fmt.money(m.order_total) %></td>
+              <td class="num"><%= m.payment_amount === null ? '–' : fmt.money(m.payment_amount) %></td>
+              <td><span class="pill st-cancelled"><%= probs.join(', ') %></span></td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <% } %>
+    <% if (myPending.length) { %>
+    <div class="panel">
+      <div class="panel-head"><div><h2>Waiting for approval</h2><p><%= user.isSuper ? 'All zones' : 'Businesses in ' + user.zoneName %></p></div><a class="btn btn-ghost btn-sm" href="/admin/businesses">All requests</a></div>
+      <div class="table-wrap"><table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>"><tbody>
+          <% myPending.slice(0, 4).forEach(p => { %>
+            <tr>
+              <td><strong><%= p.business_name %></strong><span class="sub"><%= p.business_type %> in <%= p.zone_name %>, by <%= p.partner_name %></span></td>
+              <td class="act">
+                <form class="inline-form" method="post" action="/admin/businesses/<%= p.business_id %>/approve"><input type="hidden" name="name" value="<%= p.business_name %>"><button class="btn btn-ok btn-sm"><%- icon('check') %>Approve</button></form>
+              </td>
+            </tr>
+          <% }) %>
+      </tbody></table></div>
+    </div>
+    <% } %>
+  </div>
+  <% } %>
+</section>
+
+<!-- ======================= ANALYTICS ======================= -->
+<% if (an) { const w = an.w; %>
+<section class="analytics" aria-labelledby="an-title">
+  <div class="an-head">
+    <div>
+      <h2 id="an-title" class="tier-title"><%- icon('chart-no-axes-combined') %>Analytics</h2>
+      <p class="muted"><%= fmt.fmtDate(w.from) %> – <%= fmt.fmtDate(w.to) %><%= w.hasPrev ? ', compared with the ' + w.period.label + ' before' : '' %> · grouped by <%= w.bucket %></p>
+    </div>
+    <nav class="seg" aria-label="Period">
+      <% an.periods.forEach(p => { %><a class="<%= p.key === w.period.key ? 'active' : '' %>" href="/admin?period=<%= p.key %><%= an.zone ? '&zone=' + encodeURIComponent(an.zone) : '' %>#analytics"><%= p.label %></a><% }) %>
+    </nav>
+  </div>
+
+  <nav class="an-nav" id="analytics" aria-label="Analytics sections" data-spy>
+    <a href="#an-overview">Overview</a><a href="#an-zones">Zones</a><a href="#an-revenue">Revenue &amp; orders</a><a href="#an-customers">Customers</a><a href="#an-deliveries">Deliveries</a><a href="#an-businesses">Businesses</a><a href="#an-products">Products</a>
+  </nav>
+
+  <% if (an.zone) { %>
+    <div class="zone-filter"><%- icon('map-pin') %><span>Showing <strong><%= an.zone %></strong> only. Customer totals stay platform-wide.</span><a href="/admin?period=<%= w.period.key %>#analytics">Show all zones</a></div>
+  <% } %>
+  <% if (an.empty) { %>
+    <div class="panel"><div class="empty"><div class="empty-mark"><%- icon('chart-column') %></div><h2>No orders in this period</h2><p>Pick a longer period, or come back once customers have ordered.</p><a class="btn btn-primary" href="/admin?period=all#analytics">Show all time</a></div></div>
+  <% } else { %>
+
+  <!-- Overview -->
+  <section class="an-section" id="an-overview">
+    <div class="kpi-grid">
+      <% an.kpis.forEach((k, i) => { const up = k.change != null && k.change > 0.05, down = k.change != null && k.change < -0.05; const good = k.lowerIsBetter ? down : up, bad = k.lowerIsBetter ? up : down; %>
+        <div class="kpi <%= i < 2 ? 'kpi-lead' : '' %>">
+          <span class="kpi-label"><%= k.label %></span>
+          <strong class="kpi-value"><%= k.money ? money(k.now) : k.unit === '%' || k.unit === 'min' ? num1(k.now) : intf(k.now) %><% if (k.unit && k.now != null) { %><small><%= k.unit === '%' ? '%' : ' ' + k.unit %></small><% } %></strong>
+          <span class="kpi-foot">
+            <% if (k.change != null) { %><span class="delta <%= good ? 'good' : bad ? 'bad' : '' %>"><%- icon(up ? 'arrow-up-right' : down ? 'arrow-down-right' : 'arrow-right') %><%= Math.abs(k.change) >= 999 ? 'new' : Math.abs(Math.round(k.change)) + '%' %></span><% } %>
+            <span class="muted"><%= k.note %></span>
+          </span>
+          <svg class="kpi-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="<%= spark(k.spark) %>"/></svg>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <!-- Zones -->
+  <section class="an-section" id="an-zones">
+    <div class="an-title"><h2>Zones</h2><p>Where orders come from, and how each area is doing.</p></div>
+    <div class="panel panel-pad"><%- include('zone-map', { zones: an.zones, current: an.zone, period: w.period.key }) %></div>
+  </section>
+
+  <!-- Revenue & orders -->
+  <section class="an-section" id="an-revenue">
+    <div class="an-title"><h2>Revenue &amp; orders</h2><p>Where the money comes from, and when people order.</p></div>
+    <div class="an-grid g-wide">
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>Order value over time</h3><p class="muted">Customer payments and the platform’s 10% commission, in EGP</p></div>
+          <div class="legend"><span><i style="background:#D6265F"></i>Order value</span><span><i style="background:#FF7A3D"></i>Commission</span></div></div>
+        <div class="chart-box"><%- include('../partials/chart', { id: 'c-value', label: 'Order value and commission over time', cfg: { type: 'line', data: { labels: an.revenue.trend.labels, datasets: [
+          { label: 'Order value', data: an.revenue.trend.value, borderColor: '#D6265F', backgroundColor: 'rgba(214,38,95,.10)', fill: true, tension: .35, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5 },
+          { label: 'Commission', data: an.revenue.trend.commission, borderColor: '#FF7A3D', backgroundColor: 'transparent', tension: .35, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5 } ] },
+          options: { interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, grid: { color: '#F1ECE8' } }, x: { grid: { display: false } } } } } }) %></div>
+        <div class="stat-row">
+          <div><small>Item sales</small><strong><%= money(an.revenue.gross) %></strong></div>
+          <div><small>Delivery fees</small><strong><%= money(an.revenue.fees) %></strong></div>
+          <div><small>Voucher discounts</small><strong><%= money(an.revenue.discounts) %></strong></div>
+          <div><small>Multi-shop orders</small><strong><%= num1(an.revenue.multiShop) %>%</strong></div>
+        </div>
+      </div>
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>Orders by status</h3><p class="muted"><%= intf(an.revenue.byStatus.reduce((s, x) => s + x.n, 0)) %> orders in this period</p></div></div>
+        <% const stTotal = Math.max(1, an.revenue.byStatus.reduce((s, x) => s + x.n, 0)); %>
+        <div class="status-bar" aria-hidden="true"><% an.revenue.byStatus.forEach(s => { if (s.n) { %><span class="<%= s.status === 'Placed' ? 'st-placed' : '' %>" style="flex:<%= s.n %>;background:<%= STATUS_COLOR[s.status] %>"></span><% } }) %></div>
+        <ul class="bar-list">
+          <% an.revenue.byStatus.forEach(s => { %>
+            <li><span class="bl-name"><span class="st-dot <%= ['Assigned', 'Cancelled'].includes(s.status) ? 'light' : '' %> <%= s.status === 'Placed' ? 'st-placed' : '' %>" style="background:<%= STATUS_COLOR[s.status] %>"><%- icon(STATUS_ICON[s.status]) %></span><%= s.status %></span><span class="bl-val"><%= s.n %> <small><%= Math.round(s.n / stTotal * 100) %>%</small></span></li>
+          <% }) %>
+        </ul>
+      </div>
+    </div>
+    <div class="an-grid g-wide mt-s">
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>Orders over time</h3><p class="muted">Each bar split by where those orders ended up</p></div>
+          <div class="legend"><% ['Delivered', 'In Progress', 'Placed', 'Cancelled'].forEach(s => { %><span><i class="<%= s === 'Placed' ? 'st-placed' : '' %>" style="background:<%= STATUS_COLOR[s] %>"></i><%= s %></span><% }) %></div></div>
+        <div class="chart-box"><%- include('../partials/chart', { id: 'c-orders', label: 'Orders over time by status', cfg: { type: 'bar', data: { labels: an.revenue.trend.labels, datasets: ['Delivered', 'In Progress', 'Placed', 'Cancelled'].map(s => ({ label: s, data: an.revenue.trend.status[s], backgroundColor: STATUS_COLOR[s], borderColor: '#FFFFFF', borderWidth: 1, borderRadius: 3, maxBarThickness: 26 })) },
+          options: { interaction: { mode: 'index', intersect: false }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#F1ECE8' } } } } } }) %></div>
+      </div>
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>Peak ordering times</h3><p class="muted">Busiest: <strong><%= DAYS[an.revenue.peakDay] %>s</strong> around <strong><%= hh(an.revenue.peakHour) %></strong></p></div></div>
+        <div class="heat" role="img" aria-label="Orders by day of week and hour">
+          <% an.revenue.heat.forEach((row, d) => { %>
+            <span class="heat-day"><%= DAYS[d] %></span>
+            <% row.forEach((n, h) => { %><i title="<%= DAYS[d] %> <%= hh(h) %>: <%= n %> order<%= n === 1 ? '' : 's' %>" style="--a:<%= n ? (0.18 + 0.82 * n / an.revenue.heatMax).toFixed(2) : 0 %>"></i><% }) %>
+          <% }) %>
+          <span></span><% for (let h = 0; h < 24; h++) { %><span class="heat-h"><%= h % 6 === 0 ? hh(h).replace(' ', '') : '' %></span><% } %>
+        </div>
+        <div class="heat-scale"><span>fewer</span><i style="--a:.18"></i><i style="--a:.45"></i><i style="--a:.72"></i><i style="--a:1"></i><span>more</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Customers -->
+  <section class="an-section" id="an-customers">
+    <div class="an-title"><h2>Customers</h2><p>Who orders, who comes back, and who matters most.</p></div>
+    <div class="mini-kpis">
+      <div><small>Customers on the platform</small><strong><%= intf(an.customers.total) %></strong></div>
+      <div><small>Ordered in this period</small><strong><%= intf(an.customers.active) %></strong></div>
+      <div><small>First-time customers</small><strong><%= intf(an.customers.fresh) %></strong></div>
+      <div><small>Came back for more</small><strong><%= num1(an.customers.repeatRate) %><small>%</small></strong></div>
+      <div><small>Orders per customer</small><strong><%= num1(an.customers.ordersPerCustomer) %></strong></div>
+    </div>
+    <div class="an-grid g3">
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>New vs returning</h3><p class="muted">Customers ordering in each <%= w.bucket %></p></div>
+          <div class="legend"><span><i style="background:#D6265F"></i>New</span><span><i style="background:#FF7A3D"></i>Returning</span></div></div>
+        <div class="chart-box sm"><%- include('../partials/chart', { id: 'c-nvr', label: 'New and returning customers', cfg: { type: 'bar', data: { labels: an.customers.newVsReturning.labels, datasets: [
+          { label: 'New', data: an.customers.newVsReturning.fresh, backgroundColor: '#D6265F', borderColor: '#fff', borderWidth: 1, borderRadius: 3, maxBarThickness: 24 },
+          { label: 'Returning', data: an.customers.newVsReturning.returning, backgroundColor: '#FF7A3D', borderColor: '#fff', borderWidth: 1, borderRadius: 3, maxBarThickness: 24 } ] },
+          options: { interaction: { mode: 'index', intersect: false }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#F1ECE8' } } } } } }) %></div>
+      </div>
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>Customer growth</h3><p class="muted">Customers who have ordered at least once</p></div></div>
+        <div class="chart-box sm"><%- include('../partials/chart', { id: 'c-growth', label: 'Customer growth', cfg: { type: 'line', data: { labels: an.customers.growth.labels, datasets: [
+          { label: 'Customers', data: an.customers.growth.values, borderColor: '#D6265F', backgroundColor: 'rgba(214,38,95,.10)', fill: true, stepped: true, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5 } ] },
+          options: { interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#F1ECE8' } }, x: { grid: { display: false } } } } } }) %></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>Most valuable customers</h2><p>By what they paid in this period</p></div></div>
+        <ul class="rank-list">
+          <% an.customers.top.forEach((c, i) => { %>
+            <li><span class="rank"><%= i + 1 %></span><span class="rl-main"><strong><%= c.name %></strong><small><%= c.orders %> order<%= c.orders === 1 ? '' : 's' %> · <%= c.zone %></small></span><span class="rl-val"><%= money(c.spent) %></span></li>
+          <% }) %>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Deliveries -->
+  <section class="an-section" id="an-deliveries">
+    <div class="an-title"><h2>Deliveries</h2><p>How fast orders reach the door, and how the riders are doing.</p></div>
+    <div class="mini-kpis">
+      <div><small>Order parts sent</small><strong><%= intf(an.deliveries.total) %></strong></div>
+      <div><small>Delivered</small><strong><%= intf(an.deliveries.delivered) %></strong></div>
+      <div><small>Order to door</small><strong><%= intf(an.deliveries.avg) %><small> min</small></strong></div>
+      <div><small>Pickup to door</small><strong><%= intf(an.deliveries.avgRide) %><small> min</small></strong></div>
+      <div class="<%= an.deliveries.lateRate > 25 ? 'warn' : '' %>"><small>Late</small><strong><%= intf(an.deliveries.late) %> <small>(<%= num1(an.deliveries.lateRate) %>%)</small></strong></div>
+    </div>
+    <% if (an.deliveries.stale) { %><p class="an-note"><%- icon('info') %><%= an.deliveries.stale %> deliver<%= an.deliveries.stale === 1 ? 'y took' : 'ies took' %> more than 4 hours (orders picked up long ago and marked delivered later). They count as late but are left out of the averages so the times stay realistic.</p><% } %>
+    <div class="an-grid g-wide">
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>Delivery time</h3><p class="muted">Average minutes from order to door</p></div></div>
+        <div class="chart-box sm"><%- include('../partials/chart', { id: 'c-speed', label: 'Average delivery time', cfg: { type: 'line', data: { labels: an.deliveries.speedTrend.labels, datasets: [
+          { label: 'Average minutes', data: an.deliveries.speedTrend.avg, borderColor: '#D6265F', backgroundColor: 'rgba(214,38,95,.08)', fill: true, spanGaps: true, tension: .3, borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#D6265F', pointBorderColor: '#fff', pointBorderWidth: 2 } ] },
+          options: { scales: { y: { beginAtZero: true, grid: { color: '#F1ECE8' } }, x: { grid: { display: false } } } } } }) %></div>
+      </div>
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>Where order parts are</h3><p class="muted">Status of each shop’s part of an order</p></div></div>
+        <% const subTotal = Math.max(1, an.deliveries.subStatus.reduce((s, x) => s + x.n, 0)); %>
+        <div class="status-bar" aria-hidden="true"><% an.deliveries.subStatus.forEach(s => { if (s.n) { %><span class="<%= s.status === 'Placed' ? 'st-placed' : '' %>" style="flex:<%= s.n %>;background:<%= STATUS_COLOR[s.status] %>"></span><% } }) %></div>
+        <ul class="bar-list">
+          <% an.deliveries.subStatus.forEach(s => { %>
+            <li><span class="bl-name"><span class="st-dot <%= ['Assigned', 'Cancelled'].includes(s.status) ? 'light' : '' %> <%= s.status === 'Placed' ? 'st-placed' : '' %>" style="background:<%= STATUS_COLOR[s.status] %>"><%- icon(STATUS_ICON[s.status]) %></span><%= s.status %></span><span class="bl-val"><%= s.n %> <small><%= Math.round(s.n / subTotal * 100) %>%</small></span></li>
+          <% }) %>
+        </ul>
+      </div>
+    </div>
+    <div class="panel mt-s">
+      <div class="panel-head">
+        <div><h2>Riders</h2><p><%= an.deliveries.busy %> of <%= an.deliveries.riderCount %> on a job right now · <%= an.deliveries.available %> available</p></div>
+        <div class="util" title="Riders with a job in hand"><span>Utilization</span><span class="meter"><i style="width:<%= Math.round(an.deliveries.utilization || 0) %>%"></i></span><strong><%= intf(an.deliveries.utilization) %>%</strong></div>
+      </div>
+      <div class="table-wrap"><table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>">
+        <thead><tr><th>Rider</th><th>Zone</th><th>Now</th><th class="num">Delivered</th><th class="num">Avg ride</th><th class="num">Late</th><th class="num">Rating</th></tr></thead>
+        <tbody>
+          <% an.deliveries.riders.forEach(r => { %>
+            <tr>
+              <td><strong><%= r.rider_name %></strong><span class="sub"><%= r.vehicle_type %></span></td>
+              <td><%= r.zone_name %></td>
+              <td><% if (r.account_status !== 'Active') { %><span class="pill st-cancelled">Inactive</span><% } else if (r.active_jobs > 0) { %><span class="pill st-assigned"><%= r.active_jobs %> job<%= r.active_jobs === 1 ? '' : 's' %></span><% } else if (r.is_available) { %><span class="pill st-delivered">Available</span><% } else { %><span class="pill">Offline</span><% } %></td>
+              <td class="num"><%= r.delivered %></td>
+              <td class="num"><%= r.avgRide == null ? '–' : dur(r.avgRide) %></td>
+              <td class="num"><%= r.late %></td>
+              <td class="num"><%= r.rating == null ? '–' : '★ ' + r.rating.toFixed(1) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+    </div>
+    <% if (an.deliveries.lateList.length) { %>
+      <div class="panel mt-s">
+        <div class="panel-head"><div><h2>Latest late deliveries</h2><p>Longest past the shop’s expected time</p></div></div>
+        <ul class="rank-list">
+          <% an.deliveries.lateList.forEach(p => { %>
+            <li><span class="rank late"><%- icon('clock-alert') %></span><span class="rl-main"><strong>#<%= p.order_id %> · <%= p.business_name %></strong><small><%= p.rider_name || 'No rider' %> · <%= fmt.fmtDate(p.order_date) %></small></span><span class="rl-val"><%= dur(p.total_minutes) %> <small>expected <%= p.expected_delivery_time %> min</small></span></li>
+          <% }) %>
+        </ul>
+      </div>
+    <% } %>
+  </section>
+
+  <!-- Businesses -->
+  <section class="an-section" id="an-businesses">
+    <div class="an-title"><h2>Businesses</h2><p>Which shops drive the platform, and how they compare.</p></div>
+    <div class="an-grid g-wide">
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>Top businesses by sales</h3><p class="muted">Item sales in EGP and share of the platform</p></div></div>
+        <% const topB = an.businesses.list.slice(0, 7); const maxB = Math.max(1, ...topB.map(b => b.sales)); %>
+        <ul class="hbars">
+          <% topB.forEach(b => { %>
+            <li title="<%= b.name %>: <%= fmt.money(b.sales) %> EGP from <%= b.parts %> orders"><span class="hb-name"><%= b.name %><small><%= b.type %> · <%= b.zone %></small></span><span class="hb-track"><i style="width:<%= (b.sales / maxB * 100).toFixed(1) %>%"></i></span><span class="hb-val"><%= money(b.sales) %><small><%= Math.round(b.share) %>%</small></span></li>
+          <% }) %>
+        </ul>
+      </div>
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>Restaurants vs pharmacies</h3><p class="muted">Item sales by business type</p></div></div>
+        <% const typeTotal = Math.max(1, an.businesses.byType.reduce((s, t) => s + t.sales, 0)); %>
+        <div class="type-split">
+          <% an.businesses.byType.forEach((t, i) => { %>
+            <div class="ts <%= i ? 'ts-b' : 'ts-a' %>" style="flex:<%= Math.max(t.sales, typeTotal * 0.34) %>"><strong><%= Math.round(t.sales / typeTotal * 100) %>%</strong><span><%= t.type === 'Pharmacy' ? 'Pharmacies' : 'Restaurants' %></span><small><%= money(t.sales) %> EGP · <%= t.parts %> orders</small></div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+    <div class="panel mt-s">
+      <div class="panel-head"><div><h2>Business comparison</h2><p><%= w.hasPrev ? 'Growth compares sales with the ' + w.period.label + ' before' : 'Pick a period to see growth' %></p></div></div>
+      <div class="table-wrap"><table class="t" data-csv="<%= typeof title !== 'undefined' ? title : 'doorly' %>">
+        <thead><tr><th>Business</th><th class="num">Orders</th><th class="num">Sales</th><th class="num">Share</th><th class="num">Growth</th><th class="num">Cancelled</th><th class="num">Rating</th></tr></thead>
+        <tbody>
+          <% an.businesses.list.forEach(b => { %>
+            <tr>
+              <td><strong><%= b.name %></strong><span class="sub"><%= b.type %> · <%= b.zone %></span></td>
+              <td class="num"><%= b.parts %></td>
+              <td class="num"><%= fmt.money(b.sales) %></td>
+              <td class="num"><%= Math.round(b.share) %>%</td>
+              <td class="num"><% if (b.growth == null) { %>–<% } else { %><span class="delta <%= b.growth > 0 ? 'good' : b.growth < 0 ? 'bad' : '' %>"><%= b.growth > 0 ? '+' : '' %><%= Math.abs(b.growth) >= 999 ? 'new' : Math.round(b.growth) + '%' %></span><% } %></td>
+              <td class="num"><%= Math.round(b.cancelRate) %>%</td>
+              <td class="num"><%= b.rating == null ? '–' : '★ ' + b.rating.toFixed(1) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- Products -->
+  <section class="an-section" id="an-products">
+    <div class="an-title"><h2>Products &amp; demand</h2><p>What people order most, and how demand moves.</p></div>
+    <div class="an-grid g3">
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>Most ordered products</h3><p class="muted"><%= intf(an.products.units) %> units sold</p></div></div>
+        <% const maxP = Math.max(1, ...an.products.top.map(p => Number(p.units))); %>
+        <ul class="hbars">
+          <% an.products.top.forEach(p => { %>
+            <li title="<%= p.product_name %>: <%= p.units %> units, <%= fmt.money(p.sales) %> EGP"><span class="hb-name"><%= p.product_name %><small><%= p.business_name %></small></span><span class="hb-track"><i style="width:<%= (p.units / maxP * 100).toFixed(1) %>%"></i></span><span class="hb-val"><%= p.units %><small>units</small></span></li>
+          <% }) %>
+        </ul>
+      </div>
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>Popular categories</h3><p class="muted">Share of item sales</p></div></div>
+        <% const maxC = Math.max(1, ...an.products.categories.map(c => c.sales)); %>
+        <ul class="hbars alt">
+          <% an.products.categories.slice(0, 8).forEach(c => { %>
+            <li title="<%= c.category %>: <%= fmt.money(c.sales) %> EGP, <%= c.units %> units"><span class="hb-name"><%= c.category %><small><%= c.products %> product<%= c.products === 1 ? '' : 's' %></small></span><span class="hb-track"><i style="width:<%= (c.sales / maxC * 100).toFixed(1) %>%"></i></span><span class="hb-val"><%= Math.round(c.share) %>%<small><%= money(c.sales) %></small></span></li>
+          <% }) %>
+        </ul>
+      </div>
+      <div class="panel panel-pad">
+        <div class="chart-head"><div><h3>Demand over time</h3><p class="muted">Shop orders that went ahead</p></div></div>
+        <div class="chart-box sm"><%- include('../partials/chart', { id: 'c-demand', label: 'Demand over time', cfg: { type: 'bar', data: { labels: an.products.demand.labels, datasets: [
+          { label: 'Shop orders', data: an.products.demand.units, backgroundColor: '#D6265F', borderRadius: 4, maxBarThickness: 22 } ] },
+          options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#F1ECE8' } }, x: { grid: { display: false } } } } } }) %></div>
+      </div>
+    </div>
+  </section>
+  <% } %>
+
+  <div class="an-more">
+    <span class="muted">Deeper reports</span>
+    <a href="/admin/insights/zones"><%- icon('chart-column') %>Zone comparison</a>
+    <a href="/admin/insights/revenue"><%- icon('banknote') %>Revenue of a day</a>
+    <a href="/admin/insights/riders"><%- icon('bike') %>Top riders</a>
+    <a href="/admin/insights/market"><%- icon('shopping-bag') %>Market</a>
+    <a href="/admin/vouchers"><%- icon('ticket-percent') %><%= voucherCount %> active vouchers</a>
+    <a href="/admin/customers?tab=blacklisted"><%- icon('user-x') %><%= blacklistedCount %> blacklisted</a>
+  </div>
+</section>
+<% } %>

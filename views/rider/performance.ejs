@@ -1,0 +1,51 @@
+<div class="page-head"><div><h1>My performance</h1><p class="question">How much did I earn, how fast am I, and how do customers rate me?</p></div></div>
+<div class="panel panel-pad" style="margin-bottom:18px"><%- include('../partials/range', { action: '/rider/performance', r }) %></div>
+
+<div class="ticker t3">
+  <div class="tick good"><span class="tick-label"><%- icon('wallet') %>You earned</span><span class="tick-value"><%= fmt.money(earn ? earn.total_earnings : 0) %><small>EGP</small></span><span class="tick-note">80% of <%= fmt.money(earn ? earn.total_delivery_fees : 0) %> EGP in delivery fees</span></div>
+  <div class="tick"><span class="tick-label"><%- icon('package-check') %>Completed</span><span class="tick-value"><%= earn ? earn.completed_deliveries : 0 %></span><span class="tick-note"><%= cancelled ? cancelled + ' cancelled before pickup' : 'deliveries' %></span></div>
+  <div class="tick <%= mySpeed !== null && zoneSpeed !== null ? (mySpeed <= zoneSpeed ? 'good' : 'warn') : '' %>">
+    <span class="tick-label"><%- icon('timer') %>Your average trip</span>
+    <span class="tick-value"><%= mySpeed === null ? '–' : fmt.num(mySpeed, 0) %><small><%= mySpeed === null ? '' : 'min' %></small></span>
+    <span class="tick-note"><% if (mySpeed !== null && zoneSpeed !== null) { const diff = Math.round(zoneSpeed - mySpeed); %><%= diff > 0 ? diff + ' min faster than' : diff < 0 ? Math.abs(diff) + ' min slower than' : 'same as' %> the <%= profile.zone_name %> average (<%= fmt.num(zoneSpeed, 0) %> min)<% } else { %>pickup to door<% } %></span>
+  </div>
+</div>
+
+<div class="grid g-side mt">
+  <div class="panel">
+    <div class="panel-head"><div><h2>Delivery history</h2><p>Finished and cancelled deliveries assigned in these dates</p></div></div>
+    <% if (history.length) { %>
+      <div class="table-wrap"><table class="t">
+        <thead><tr><th>Order</th><th>Business</th><th>Assigned</th><th>Picked up</th><th>Delivered</th><th class="num">Trip</th></tr></thead>
+        <tbody>
+        <% history.forEach(h => { %>
+          <tr>
+            <td><strong>#<%= h.order_id %></strong><span class="sub"><span class="pill <%= fmt.statusClass(h.status) %>" style="padding:1px 8px"><%= h.status %></span></span></td>
+            <td><%= h.business_name %></td>
+            <td class="tnum"><%= fmt.fmtDateTime(h.assigned_at) %></td>
+            <td class="tnum"><%= h.picked_up_at ? fmt.fmtClock(h.picked_up_at) : '–' %></td>
+            <td class="tnum"><%= h.delivered_at ? fmt.fmtClock(h.delivered_at) : '–' %></td>
+            <td class="num"><%= h.tracking_time === null ? '–' : h.tracking_time + ' min' %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+    <% } else { %><div class="empty"><p>No finished deliveries between these dates.</p></div><% } %>
+  </div>
+  <div class="panel panel-pad">
+    <h2>How customers rate you</h2>
+    <% if (rating && rating.ratings_count > 0) { const n = rating.ratings_count; %>
+      <div class="rating-big mt">
+        <span class="score"><%= Number(rating.avg_rating).toFixed(1) %></span>
+        <div><div class="stars"><%= fmt.stars(rating.avg_rating) %></div><span class="muted"><%= n %> rating<%= n === 1 ? '' : 's' %>, all time</span></div>
+      </div>
+      <div class="dist mt">
+        <% [['five_star', 5], ['four_star', 4], ['three_star', 3], ['two_star', 2], ['one_star', 1]].forEach(([k, s]) => { %>
+          <div class="dist-row"><span><%= s %>★</span><span class="dist-track"><span class="dist-fill" style="width:<%= Math.round(rating[k] / n * 100) %>%"></span></span><span class="tnum"><%= rating[k] %></span></div>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div class="empty"><p>No ratings yet. Customers rate you after a delivery.</p></div>
+    <% } %>
+  </div>
+</div>

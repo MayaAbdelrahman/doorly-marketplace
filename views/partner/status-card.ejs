@@ -1,0 +1,28 @@
+<% const st = biz ? biz.status : 'None';
+   const S = {
+     None: ['store', 'Register your business', 'Tell us about your restaurant or pharmacy. An admin reviews it before customers can see it.'],
+     Pending: ['hourglass', 'Waiting for approval', 'An admin is reviewing ' + (biz ? biz.business_name : '') + '. Customers will see it as soon as it’s approved. You can already add products.'],
+     Active: ['store', (biz ? biz.business_name : '') + ' is live', 'Customers in ' + (biz ? biz.zone_name : '') + ' can see your business and order your available products.'],
+     Suspended: ['octagon-pause', (biz ? biz.business_name : '') + ' is suspended', 'Customers can’t see your business and your products are hidden. Fix the problem below and contact the platform to be reinstated.'],
+     Rejected: ['circle-x', (biz ? biz.business_name : '') + ' was rejected', 'Check your details, correct them and register again. It will go back to the approval queue.'],
+   }[st]; %>
+<section class="status-card <%= st %>" aria-live="polite">
+  <div class="s-icon"><%- icon(S[0]) %></div>
+  <div>
+    <% if (biz) { %><span class="pill <%= fmt.statusClass(st) %>"><%= st %></span><% } %>
+    <h2 style="margin-top:6px"><%= S[1] %></h2>
+    <p><%= S[2] %></p>
+    <% if (st === 'Suspended' && biz.suspension_reason) { %><div class="reason"><strong>Reason:</strong> <%= biz.suspension_reason %></div><% } %>
+    <% if (st !== 'None') { %>
+      <div class="journey" aria-label="Where your business stands">
+        <b class="on">Registered</b><i></i>
+        <b class="<%= ['Pending','Active','Suspended','Rejected'].includes(st) ? 'on' : '' %>">Reviewed</b><i></i>
+        <b class="<%= st === 'Active' ? 'on' : '' %>"><%= st === 'Rejected' ? 'Rejected' : st === 'Suspended' ? 'Suspended' : 'Live' %></b>
+      </div>
+    <% } %>
+  </div>
+  <div>
+    <% if (st === 'None' || st === 'Rejected') { %><a class="btn btn-primary" href="/partner/business"><%= st === 'None' ? 'Register business' : 'Register again' %></a>
+    <% } else if (showEdit) { %><a class="btn btn-ghost" href="/partner/business">Edit details</a><% } %>
+  </div>
+</section>

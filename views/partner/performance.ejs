@@ -1,0 +1,44 @@
+<div class="page-head"><div><h1>Performance</h1><p class="question">Which products bring my revenue, and what do customers think of me?</p></div></div>
+<% if (!biz) { %>
+  <div class="panel"><div class="empty"><div class="empty-mark"><%- icon('chart-line') %></div><p>Register your business to see how it performs.</p><a class="btn btn-primary" href="/partner/business">Register business</a></div></div>
+<% } else { %>
+  <div class="panel panel-pad" style="margin-bottom:18px"><%- include('../partials/range', { action: '/partner/performance', r }) %></div>
+  <div class="grid g-side">
+    <div class="panel panel-pad">
+      <div class="row between"><h2>Revenue by product</h2><span class="hint"><%= fmt.fmtDate(r.from) %> to <%= fmt.fmtDate(r.to) %></span></div>
+      <% if (sales.length) { const top = sales[0]; %>
+        <p class="ink2 mt-s"><strong><%= top.product_name %></strong> brought in <strong><%= fmt.money(top.revenue_per_product) %> EGP</strong>, <%= Math.round(Number(top.revenue_per_product) / total * 100) %>% of your <%= fmt.money(total) %> EGP from <%= units %> items sold.</p>
+        <div class="chart-box mt" style="height:<%= 60 + sales.length * 36 %>px">
+          <%- include('../partials/chart', { id: 'sales', label: 'Revenue per product', cfg: {
+            type: 'bar',
+            data: { labels: sales.map(s => s.product_name), datasets: [{ data: sales.map(s => Number(s.revenue_per_product)), backgroundColor: sales.map((s, i) => i === 0 ? '#FF7A3D' : '#D6265F'), borderRadius: 5, barThickness: 20 }] },
+            options: { indexAxis: 'y', scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } }
+          } }) %>
+        </div>
+        <table class="t mt"><thead><tr><th>Product</th><th class="num">Units</th><th class="num">Revenue</th><th class="num">Share</th></tr></thead><tbody>
+          <% sales.forEach(s => { %><tr><td><strong><%= s.product_name %></strong></td><td class="num"><%= s.units_sold %></td><td class="num"><%= fmt.money(s.revenue_per_product) %></td><td class="num"><%= Math.round(Number(s.revenue_per_product) / total * 100) %>%</td></tr><% }) %>
+        </tbody></table>
+      <% } else { %>
+        <div class="empty"><p>No sales between these dates. Try a longer range.</p></div>
+      <% } %>
+    </div>
+    <div class="panel panel-pad">
+      <h2>What customers think</h2>
+      <% if (feedback && feedback.number_of_feedbacks > 0) { const n = feedback.number_of_feedbacks; %>
+        <div class="rating-big mt">
+          <span class="score"><%= Number(feedback.avg_rating).toFixed(1) %></span>
+          <div><div class="stars"><%= fmt.stars(feedback.avg_rating) %></div><span class="muted"><%= n %> review<%= n === 1 ? '' : 's' %>, all time</span></div>
+        </div>
+        <div class="dist mt">
+          <% [['five_star', 5], ['four_star', 4], ['three_star', 3], ['two_star', 2], ['one_star', 1]].forEach(([k, s]) => { %>
+            <div class="dist-row"><span><%= s %>★</span><span class="dist-track"><span class="dist-fill" style="width:<%= Math.round(feedback[k] / n * 100) %>%"></span></span><span class="tnum"><%= feedback[k] %></span></div>
+          <% }) %>
+        </div>
+        <% const low = feedback.one_star + feedback.two_star; %>
+        <p class="hint mt"><%= low ? low + ' low review' + (low === 1 ? '' : 's') + ' (1–2 stars). Reading what went wrong is the fastest way to improve.' : 'No low reviews. Keep it up.' %></p>
+      <% } else { %>
+        <div class="empty"><p>No reviews yet. Customers can review you after a delivery.</p></div>
+      <% } %>
+    </div>
+  </div>
+<% } %>

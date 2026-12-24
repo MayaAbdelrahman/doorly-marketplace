@@ -1,0 +1,86 @@
+<% const on = profile && profile.is_available; %>
+<section class="availability <%= on ? 'on' : 'off' %>">
+  <div>
+    <h2><%= on ? 'You’re available' : 'You’re offline' %></h2>
+    <p><%= on ? 'New orders in ' + profile.zone_name + ' can be assigned to you.' : 'You won’t get new deliveries. Deliveries you already have stay below.' %></p>
+  </div>
+  <form method="post" action="/rider/availability">
+    <input type="hidden" name="is_available" value="<%= on ? '0' : '1' %>">
+    <button class="btn" type="submit"><%- icon(on ? 'power-off' : 'power') %><%= on ? 'Go offline' : 'Go available' %></button>
+  </form>
+</section>
+
+<% if (typeof goal !== 'undefined') { %>
+<section class="goal" data-goal data-done="<%= goal.done %>" aria-label="Today's goal">
+  <div class="goal-ring">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <defs><linearGradient id="goal-sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0396F"/><stop offset="1" stop-color="#FF7A3D"/></linearGradient></defs>
+      <circle cx="60" cy="60" r="50" class="gr-track"/>
+      <circle cx="60" cy="60" r="50" class="gr-fill" pathLength="100" data-goal-arc/>
+    </svg>
+    <div class="gr-num"><strong data-goal-done><%= goal.done %></strong><span>of <b data-goal-target>6</b></span></div>
+  </div>
+  <div class="goal-main">
+    <h2 data-goal-title>Today’s goal</h2>
+    <p data-goal-msg>Deliveries completed today.</p>
+    <div class="goal-adjust"><span>Daily goal</span><button type="button" class="icon-btn sm" data-goal-step="-1" aria-label="Lower goal"><%- icon('minus') %></button><b data-goal-target>6</b><button type="button" class="icon-btn sm" data-goal-step="1" aria-label="Raise goal"><%- icon('plus') %></button></div>
+  </div>
+  <div class="goal-stats">
+    <div><small>Earned today</small><strong><%= fmt.money(goal.earned) %> <span>EGP</span></strong><small>80% of delivery fees</small></div>
+    <div><small>Streak</small><strong><%- icon('flame') %><%= goal.streak %> <span>day<%= goal.streak === 1 ? '' : 's' %></span></strong><small><%= goal.doneToday ? 'Today counts already' : goal.streak ? 'Deliver today to keep it' : 'Deliver today to start one' %></small></div>
+    <div class="goal-week" aria-label="Deliveries in the last 7 days">
+      <% const mx = Math.max(1, ...goal.week.map(w => w.n)); goal.week.forEach(w => { %><span class="<%= w.today ? 'is-today' : '' %>" title="<%= w.n %> deliveries"><i style="height:<%= Math.max(4, Math.round(w.n / mx * 46)) %>px" class="<%= w.n ? '' : 'zero' %>"></i><em><%= w.label %></em></span><% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<div class="page-head">
+  <div><h1>What’s next</h1><p><%= deliveries.length ? 'Finish what’s on your bike first, then collect the next pickup.' : '' %></p></div>
+  <% if (deliveries.length) { %><span class="pill plain"><%= deliveries.length %> active</span><% } %>
+</div>
+
+<% if (!deliveries.length) { %>
+  <div class="panel"><div class="empty">
+    <div class="empty-mark"><%- icon('bike') %></div>
+    <h2>No active deliveries</h2>
+    <p><%= on ? 'You’re available. New deliveries show up here as soon as a customer in your zone checks out; reload to check.' : 'Switch to available to start receiving deliveries.' %></p>
+    <a class="btn btn-ghost" href="/rider"><%- icon('refresh-cw') %>Reload</a>
+  </div></div>
+<% } else { %>
+  <div class="list">
+  <% deliveries.forEach((d, i) => { const picked = d.status === 'Picked Up'; %>
+    <article class="job <%= i === 0 ? 'next' : '' %>">
+      <div class="job-head">
+        <div>
+          <% if (i === 0) { %><span class="pill st-in-progress plain" style="margin-bottom:6px">Do this next</span><% } %>
+          <h3><%= picked ? 'Deliver to ' + d.customer_name : 'Pick up at ' + d.business_name %></h3>
+          <span class="muted">Order #<%= d.order_id %> · assigned <%= fmt.ago(d.assigned_at) %></span>
+        </div>
+        <span class="pill <%= fmt.statusClass(d.status) %>"><%= d.status %></span>
+      </div>
+      <div class="job-body">
+        <div class="route" aria-label="Delivery progress: <%= d.status %>">
+          <span class="route-fill"></span>
+          <div class="route-stop done"><span class="route-dot"><%- icon('receipt') %></span>Ordered</div>
+          <div class="route-stop <%= picked ? 'done' : 'now' %>"><span class="route-dot"><%- icon('user-check') %></span>Assigned<time><%= fmt.fmtClock(d.assigned_at) %></time></div>
+          <div class="route-stop <%= picked ? 'now' : '' %>"><span class="route-dot"><%- icon('package') %></span>Picked up</div>
+          <div class="route-stop"><span class="route-dot"><%- icon('house') %></span>Delivered</div>
+        </div>
+        <div class="job-where">
+          <div><span class="label">Pick up from</span><strong><%= d.business_name %></strong></div>
+          <div><span class="label">Deliver to</span><strong><%= d.customer_name %></strong><span class="ink2"><%= d.address_description %>, <%= d.zone_name %></span></div>
+        </div>
+      </div>
+      <div class="job-foot">
+        <span class="job-next-label">Next step: <strong><%= picked ? 'hand it to the customer' : 'collect the order' %></strong></span>
+        <% if (picked) { %>
+          <form method="post" action="/rider/deliveries/<%= d.delivery_id %>/deliver"><button class="btn btn-ok" type="submit"><%- icon('house') %>Mark delivered</button></form>
+        <% } else { %>
+          <form method="post" action="/rider/deliveries/<%= d.delivery_id %>/pickup"><button class="btn btn-dark" type="submit"><%- icon('package-check') %>Mark picked up</button></form>
+        <% } %>
+      </div>
+    </article>
+  <% }) %>
+  </div>
+<% } %>
